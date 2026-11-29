@@ -584,16 +584,9 @@ automation:
         - condition: state
           entity_id: input_boolean.sem_discharge_high_prices
           state: "on"
-        - condition: template
-          value_template: >
-            {% set user_code = states('input_text.sem_user_access_code') | trim %}
-            {% set codes_raw = states('sensor.sem_sys_state') %}
-            {% if user_code != '' and codes_raw %}
-              {% set codes_list = codes_raw.split(',') | map('trim') | list %}
-              {{ user_code in codes_list }}
-            {% else %}
-              false
-            {% endif %}
+        - condition: state
+          entity_id: binary_sensor.sem_license_active
+          state: "on"
         - condition: state
           entity_id: binary_sensor.sem_available_control
           state: "on"
@@ -821,16 +814,9 @@ automation:
       - trigger: time_pattern
         minutes: "/15"
     condition:
-      - condition: template
-        value_template: >
-          {% set user_code = states('input_text.sem_user_access_code') | trim %}
-          {% set codes_raw = states('sensor.sem_sys_state') %}
-          {% if user_code != '' and codes_raw %}
-            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
-            {{ user_code in codes_list }}
-          {% else %}
-            false
-          {% endif %}
+      - condition: state
+        entity_id: binary_sensor.sem_license_active
+        state: "on"
       - condition: state
         entity_id: input_boolean.sem_export_limit_active
         state: 'on'
@@ -929,16 +915,9 @@ automation:
       - condition: state
         entity_id: input_boolean.sem_ev_charging_protection_enabled
         state: "on"
-      - condition: template
-        value_template: >
-          {% set user_code = states('input_text.sem_user_access_code') | trim %}
-          {% set codes_raw = states('sensor.sem_sys_state') %}
-          {% if user_code != '' and codes_raw %}
-            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
-            {{ user_code in codes_list }}
-          {% else %}
-            false
-          {% endif %}
+      - condition: state
+        entity_id: binary_sensor.sem_license_active
+        state: "on"
       - condition: state
         entity_id: binary_sensor.sem_available_control
         state: "on"
@@ -1244,16 +1223,9 @@ automation:
       - trigger: time_pattern
         minutes: "/15"
     condition:
-      - condition: template
-        value_template: >
-          {% set user_code = states('input_text.sem_user_access_code') | trim %}
-          {% set codes_raw = states('sensor.sem_sys_state') %}
-          {% if user_code != '' and codes_raw %}
-            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
-            {{ user_code in codes_list }}
-          {% else %}
-            false
-          {% endif %}
+      - condition: state
+        entity_id: binary_sensor.sem_license_active
+        state: "on"
       - condition: state
         entity_id: binary_sensor.sem_available_control
         state: "on"
@@ -1431,16 +1403,9 @@ automation:
       - trigger: time_pattern
         minutes: "/5"
     conditions:
-      - condition: template
-        value_template: >
-          {% set user_code = states('input_text.sem_user_access_code') | trim %}
-          {% set codes_raw = states('sensor.sem_sys_state') %}
-          {% if user_code != '' and codes_raw %}
-            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
-            {{ user_code in codes_list }}
-          {% else %}
-            false
-          {% endif %}
+      - condition: state
+        entity_id: binary_sensor.sem_license_active
+        state: "on"
       - condition: state
         entity_id: binary_sensor.sem_available_control
         state: "on"
@@ -1519,16 +1484,9 @@ automation:
       - trigger: time_pattern
         minutes: "/5"
     conditions:
-      - condition: template
-        value_template: >
-          {% set user_code = states('input_text.sem_user_access_code') | trim %}
-          {% set codes_raw = states('sensor.sem_sys_state') %}
-          {% if user_code != '' and codes_raw %}
-            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
-            {{ user_code in codes_list }}
-          {% else %}
-            false
-          {% endif %}
+      - condition: state
+        entity_id: binary_sensor.sem_license_active
+        state: "on"
       - condition: state
         entity_id: binary_sensor.sem_available_control
         state: "on"
@@ -1947,16 +1905,9 @@ automation:
       - trigger: state
         entity_id: input_button.sem_ev_charge_now
     conditions:
-      - condition: template
-        value_template: >
-          {% set user_code = states('input_text.sem_user_access_code') | trim %}
-          {% set codes_raw = states('sensor.sem_sys_state') %}
-          {% if user_code != '' and codes_raw %}
-            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
-            {{ user_code in codes_list }}
-          {% else %}
-            false
-          {% endif %}
+      - condition: state
+        entity_id: binary_sensor.sem_license_active
+        state: "on"
       - condition: state
         entity_id: input_boolean.sem_ev_charge_active
         state: "on"
@@ -2006,16 +1957,9 @@ automation:
       - condition: state
         entity_id: input_boolean.sem_smart_charge_ev
         state: "on"
-      - condition: template
-        value_template: >
-          {% set user_code = states('input_text.sem_user_access_code') | trim %}
-          {% set codes_raw = states('sensor.sem_sys_state') %}
-          {% if user_code != '' and codes_raw %}
-            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
-            {{ user_code in codes_list }}
-          {% else %}
-            false
-          {% endif %}
+      - condition: state
+        entity_id: binary_sensor.sem_license_active
+        state: "on"
       - condition: or
         conditions:
           - condition: state
@@ -2113,16 +2057,9 @@ automation:
       - condition: state
         entity_id: input_boolean.sem_smart_charge_ev
         state: "on"
-      - condition: template
-        value_template: >
-          {% set user_code = states('input_text.sem_user_access_code') | trim %}
-          {% set codes_raw = states('sensor.sem_sys_state') %}
-          {% if user_code != '' and codes_raw %}
-            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
-            {{ user_code in codes_list }}
-          {% else %}
-            false
-          {% endif %}
+      - condition: state
+        entity_id: binary_sensor.sem_license_active
+        state: "on"
       - condition: or
         conditions:
           - condition: state
@@ -2402,16 +2339,9 @@ automation:
       - condition: state
         entity_id: input_boolean.sem_smart_charge_ev
         state: "on"
-      - condition: template
-        value_template: >
-          {% set user_code = states('input_text.sem_user_access_code') | trim %}
-          {% set codes_raw = states('sensor.sem_sys_state') %}
-          {% if user_code != '' and codes_raw %}
-            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
-            {{ user_code in codes_list }}
-          {% else %}
-            false
-          {% endif %}
+      - condition: state
+        entity_id: binary_sensor.sem_license_active
+        state: "on"
       - condition: or
         conditions:
           - condition: state
@@ -2503,16 +2433,9 @@ automation:
       - condition: state
         entity_id: input_boolean.sem_smart_charge_ev
         state: "on"
-      - condition: template
-        value_template: >
-          {% set user_code = states('input_text.sem_user_access_code') | trim %}
-          {% set codes_raw = states('sensor.sem_sys_state') %}
-          {% if user_code != '' and codes_raw %}
-            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
-            {{ user_code in codes_list }}
-          {% else %}
-            false
-          {% endif %}
+      - condition: state
+        entity_id: binary_sensor.sem_license_active
+        state: "on"
       - condition: or
         conditions:
           - condition: state
@@ -2773,16 +2696,9 @@ automation:
       - condition: state
         entity_id: input_boolean.sem_smart_charge_ev
         state: "on"
-      - condition: template
-        value_template: >
-          {% set user_code = states('input_text.sem_user_access_code') | trim %}
-          {% set codes_raw = states('sensor.sem_sys_state') %}
-          {% if user_code != '' and codes_raw %}
-            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
-            {{ user_code in codes_list }}
-          {% else %}
-            false
-          {% endif %}
+      - condition: state
+        entity_id: binary_sensor.sem_license_active
+        state: "on"
       - condition: or
         conditions:
           - condition: state
@@ -2872,16 +2788,9 @@ automation:
       - condition: state
         entity_id: input_boolean.sem_smart_charge_ev
         state: "on"
-      - condition: template
-        value_template: >
-          {% set user_code = states('input_text.sem_user_access_code') | trim %}
-          {% set codes_raw = states('sensor.sem_sys_state') %}
-          {% if user_code != '' and codes_raw %}
-            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
-            {{ user_code in codes_list }}
-          {% else %}
-            false
-          {% endif %}
+      - condition: state
+        entity_id: binary_sensor.sem_license_active
+        state: "on"
       - condition: or
         conditions:
           - condition: state
