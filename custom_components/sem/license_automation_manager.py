@@ -11,7 +11,7 @@ from homeassistant.const import (
     STATE_OFF,
     STATE_ON,
 )
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
@@ -94,9 +94,10 @@ class SemLicenseAutomationManager:
             )
         )
 
-        # Synchronize immediately, then once more after HA has started
-        # to ensure all YAML automations are available.
-        await self.async_sync()
+        # During startup, wait until YAML automations have been loaded.
+        # When SEM is reloaded after HA has started, synchronize immediately.
+        if self._hass.state == CoreState.running:
+            await self.async_sync()
 
     async def async_stop(self) -> None:
         """Remove listeners when the SEM config entry is unloaded."""
@@ -218,10 +219,9 @@ class SemLicenseAutomationManager:
                 entity_registry,
             )
 
-            # The automation may have been removed from the package.
+            # The automation may still be loading or temporarily unavailable
+            # during an automation reload. Keep the ID pending in that case.
             if entity_id is None or registry_entry is None:
-                self._managed_ids.discard(unique_id)
-                changed = True
                 continue
 
             # Respect a user's explicit disable in the entity registry.
