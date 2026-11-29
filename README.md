@@ -24,12 +24,30 @@ Nedanstående anläggningar är kopplade, men ännu inte fullt testade.
 - Solax - https://github.com/wills106/homeassistant-solax-modbus
 - Solis - https://github.com/wills106/homeassistant-solax-modbus
 
+## Licens och premiumfunktioner
+
+SEM:s grundfunktion är kostnadsfri och optimerar batteriladdningen utifrån elpriset. Följande avancerade funktioner kräver en giltig SEM-licenskod:
+
+- Smartare batterianvändning baserad på elpris och energimönster.
+- Möjlighet att låta batteriet vila vid mycket låga elpriser för att minska slitage.
+- Begränsning av export när elpriset är noll eller negativt.
+- Automatisk försäljning av batteriöverskott vid lönsamma pristoppar.
+- Smart elbilsladdning.
+
+En årslicens kostar **399 kr per år**. Nya användare kan prova samtliga funktioner kostnadsfritt i **30 dagar** med en provlicens.
+
+### Ansök om licenskod
+
+Öppna SEM-dashboarden och välj **Mitt system → Köp användarkod**. Fyll i namn och e-postadress och tryck på **Ansök**. Du får därefter vidare instruktioner via e-post.
+
+När du själv skickar en ansökan skickar SEM ditt **namn och din e-postadress** till tjänsten **Pipedream** via HTTPS på `https://eoykr1nhqqhtmm5.m.pipedream.net`. Uppgifterna används för att ta emot och hantera din licensförfrågan. De skickas inte vid vanlig licensvalidering.
+
 ## Installation
 
 1. Installera **Smart Energy Manager (SEM)** via HACS.
 2. Starta om Home Assistant och lägg till SEM under **Inställningar → Enheter och tjänster → Lägg till integration**.
 3. Följ installationsflödet. Det kontrollerar att Nordpool, nödvändiga frontend-kort och SMHI finns tillgängliga och visar därefter YAML-konfigurationen som ska aktiveras.
-4. HACS installerar integrationen under `/config/custom_components/sem/`. SEM:s paketfiler, skript, datafiler och dashboard finns under `/config/custom_components/sem/resources/`.
+4. HACS installerar integrationen under `/config/custom_components/sem/`. SEM:s paketfiler, skript och dashboard finns under `/config/custom_components/sem/resources/`.
 5. Lägg till följande under `homeassistant:` i `configuration.yaml`:
 
 ```yaml
@@ -65,7 +83,7 @@ När Home Assistant har startat om:
 
 ## Uppdateringar
 
-Integrationskoden, YAML-paketen, skripten, datafilerna och dashboarden levereras tillsammans i varje SEM-release. HACS installerar de uppdaterade filerna när integrationen uppdateras. Starta om Home Assistant efter uppdateringen så att de nya YAML-filerna läses in.
+Integrationskoden, YAML-paketen, skripten och dashboarden levereras tillsammans i varje SEM-release. HACS installerar de uppdaterade filerna när integrationen uppdateras. Starta om Home Assistant efter uppdateringen så att de nya YAML-filerna läses in.
 
 SEM laddar inte längre ner eller uppdaterar paketfiler separat från dashboarden.
 
