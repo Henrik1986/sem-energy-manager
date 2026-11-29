@@ -46,6 +46,9 @@ LICENSE_REQUIRED_AUTOMATION_IDS = (
     "sem_zaptec_charging_completed",
     "sem_zaptec_charging_completed_2",
     "sem_store_start_and_end_time_ev_charge",
+    "sem_reset_export_override_1_to_auto",
+    "sem_reset_export_override_2_to_auto",
+    "sem_ev_dynamic_choose",
 )
 
 
