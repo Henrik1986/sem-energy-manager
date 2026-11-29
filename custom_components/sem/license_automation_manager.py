@@ -201,7 +201,8 @@ class SemLicenseAutomationManager:
                 continue
 
             _LOGGER.debug(
-                "Disabled premium SEM automation %s because no valid license is active",
+                "Disabled premium SEM automation %s because no valid "
+                "license is active",
                 entity_id,
             )
 
@@ -251,7 +252,8 @@ class SemLicenseAutomationManager:
                     continue
 
                 _LOGGER.debug(
-                    "Restored premium SEM automation %s after license validation",
+                    "Restored premium SEM automation %s after license "
+                    "validation",
                     entity_id,
                 )
 
