@@ -43,6 +43,9 @@ LICENSE_REQUIRED_AUTOMATION_IDS = (
     "sem_stop_easee_wallbox",
     "sem_start_zaptec",
     "sem_stop_zaptec",
+    "sem_zaptec_charging_completed",
+    "sem_zaptec_charging_completed_2",
+    "sem_store_start_and_end_time_ev_charge",
 )
 
 
