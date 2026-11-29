@@ -16,7 +16,12 @@ from .systems.registry import SemEntityRegistry
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-PLATFORMS = [Platform.SENSOR, Platform.SELECT, Platform.NUMBER]
+PLATFORMS = [
+    Platform.BINARY_SENSOR,
+    Platform.SENSOR,
+    Platform.SELECT,
+    Platform.NUMBER,
+]
 
 SEM_COMMAND_SCHEMAS = {
     "set_battery_time_of_use_periods": vol.Schema(
