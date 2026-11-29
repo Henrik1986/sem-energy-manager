@@ -140,6 +140,7 @@ class SemLicenseAutomationManager:
             return
 
         entity_id = event.data.get("entity_id")
+        old_state = event.data.get("old_state")
         new_state = event.data.get("new_state")
 
         if (
@@ -147,6 +148,7 @@ class SemLicenseAutomationManager:
             or not entity_id.startswith(f"{AUTOMATION_DOMAIN}.")
             or new_state is None
             or new_state.state != STATE_ON
+            or (old_state is not None and old_state.state == STATE_ON)
         ):
             return
 
