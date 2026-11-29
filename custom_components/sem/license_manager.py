@@ -385,26 +385,36 @@ class SemLicenseManager:
         self._code_hash = current_hash
 
         cached_token = stored.get("token")
-        cache_matches_code = (
+        same_code = (
             current_hash is not None
             and stored_hash == current_hash
+        )
+        cache_has_token = (
+            same_code
             and isinstance(cached_token, str)
+            and bool(cached_token)
         )
 
         if not code:
             self._result = None
             self._status = "not_configured"
             self._last_error = None
+            self._last_api_check = None
             await self._save_cache()
-        elif cache_matches_code:
+        elif cache_has_token:
             try:
                 self._result = self.verify_token(cached_token)
-                self._status = "active"
-                self._last_error = None
+                self._status = (
+                    "offline_valid"
+                    if stored.get("status") == "offline_valid"
+                    else "active"
+                )
+                self._last_error = stored.get("last_error")
             except SemLicenseInvalidTokenError as err:
                 self._result = None
                 self._status = (
-                    "expired" if err.code in ("token_expired", "license_expired")
+                    "expired"
+                    if err.code in ("token_expired", "license_expired")
                     else "invalid"
                 )
                 self._last_error = err.code
@@ -412,9 +422,24 @@ class SemLicenseManager:
         else:
             # A changed code must never inherit the previous code's token.
             self._result = None
-            self._status = "pending" if code else "not_configured"
-            self._last_error = None
-            self._last_api_check = None
+            stored_status = stored.get("status")
+            self._status = (
+                stored_status
+                if same_code
+                and stored_status in (
+                    "pending",
+                    "invalid",
+                    "expired",
+                    "unavailable",
+                    "not_configured",
+                )
+                else "pending"
+            )
+            self._last_error = (
+                stored.get("last_error") if same_code else None
+            )
+            if not same_code:
+                self._last_api_check = None
             await self._save_cache()
 
         self._last_checked = dt_util.utcnow()
@@ -446,17 +471,10 @@ class SemLicenseManager:
 
         self._notify_listeners()
 
-        if code:
-            code_changed = not cache_matches_code
-            missed_daily_check = not self._api_was_checked_today()
-            missing_or_invalid_cache = self._result is None
-
-            if (
-                code_changed
-                or missing_or_invalid_cache
-                or missed_daily_check
-            ):
-                await self._async_validate_current_code(code)
+        # Only a changed code or a missed daily check should contact Cloudflare.
+        # A code rejected earlier today is not retried on every Home Assistant restart.
+        if code and (not same_code or not self._api_was_checked_today()):
+            await self._async_validate_current_code(code)
 
     async def async_stop(self) -> None:
         """Stop schedules and remove state listeners."""
@@ -661,11 +679,12 @@ class SemLicenseManager:
                 if self._last_api_check
                 else None
             ),
+            "status": self._status,
+            "last_error": self._last_error,
         }
 
         if self._result is not None:
             data["token"] = self._result.token
-            data["validated_at"] = dt_util.utcnow().isoformat()
 
         await self._store.async_save(data)
 
