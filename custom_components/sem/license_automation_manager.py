@@ -11,7 +11,7 @@ from homeassistant.const import (
     STATE_OFF,
     STATE_ON,
 )
-from homeassistant.core import CoreState, HomeAssistant, callback
+from homeassistant.core import CoreState, Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
@@ -99,6 +99,12 @@ class SemLicenseAutomationManager:
                 self._async_handle_homeassistant_started,
             )
         )
+        self._unsubscribers.append(
+            self._hass.bus.async_listen(
+                "state_changed",
+                self._handle_state_changed,
+            )
+        )
 
         # During startup, wait until YAML automations have been loaded.
         # When SEM is reloaded after HA has started, synchronize immediately.
@@ -126,6 +132,48 @@ class SemLicenseAutomationManager:
         """Synchronize automations after a license state update."""
         if self._started:
             self._hass.async_create_task(self.async_sync())
+
+    @callback
+    def _handle_state_changed(self, event: Event) -> None:
+        """Enforce license checks when a premium automation is enabled."""
+        if not self._started:
+            return
+
+        entity_id = event.data.get("entity_id")
+        new_state = event.data.get("new_state")
+
+        if (
+            not isinstance(entity_id, str)
+            or not entity_id.startswith(f"{AUTOMATION_DOMAIN}.")
+            or new_state is None
+            or new_state.state != STATE_ON
+        ):
+            return
+
+        registry_entry = er.async_get(self._hass).async_get(entity_id)
+        if (
+            registry_entry is None
+            or registry_entry.unique_id not in LICENSE_REQUIRED_AUTOMATION_IDS
+        ):
+            return
+
+        self._hass.async_create_task(
+            self._async_enforce_license(registry_entry.unique_id)
+        )
+
+    async def _async_enforce_license(self, unique_id: str) -> None:
+        """Turn off a premium automation enabled without a valid license."""
+        if not self._started:
+            return
+
+        async with self._sync_lock:
+            if self._license_manager.is_licensed:
+                return
+
+            await self._async_disable_premium_automation(
+                unique_id,
+                er.async_get(self._hass),
+            )
 
     async def _async_handle_homeassistant_started(self, _event) -> None:
         """Run a final startup synchronization after all integrations load."""
@@ -169,48 +217,59 @@ class SemLicenseAutomationManager:
         entity_registry = er.async_get(self._hass)
 
         for unique_id in LICENSE_REQUIRED_AUTOMATION_IDS:
-            entity_id, registry_entry = self._get_automation_entity(
+            await self._async_disable_premium_automation(
                 unique_id,
                 entity_registry,
             )
 
-            if entity_id is None or registry_entry is None:
-                continue
+    async def _async_disable_premium_automation(
+        self,
+        unique_id: str,
+        entity_registry: er.EntityRegistry,
+    ) -> None:
+        """Turn off one premium automation when its license is invalid."""
+        entity_id, registry_entry = self._get_automation_entity(
+            unique_id,
+            entity_registry,
+        )
 
-            # Do not manage automations explicitly disabled in the entity
-            # registry by the user or by another Home Assistant setting.
-            if registry_entry.disabled_by is not None:
-                continue
+        if entity_id is None or registry_entry is None:
+            return
 
-            state = self._hass.states.get(entity_id)
-            if state is None or state.state != STATE_ON:
-                continue
+        # Do not manage automations explicitly disabled in the entity
+        # registry by the user or by another Home Assistant setting.
+        if registry_entry.disabled_by is not None:
+            return
 
-            # Save before turning the automation off. If HA stops during
-            # the service call, SEM still knows it must restore the entity.
-            if unique_id not in self._managed_ids:
-                self._managed_ids.add(unique_id)
-                await self._async_save_managed_ids()
+        state = self._hass.states.get(entity_id)
+        if state is None or state.state != STATE_ON:
+            return
 
-            try:
-                await self._hass.services.async_call(
-                    AUTOMATION_DOMAIN,
-                    AUTOMATION_SERVICE_TURN_OFF,
-                    {"entity_id": entity_id},
-                    blocking=True,
-                )
-            except HomeAssistantError:
-                _LOGGER.exception(
-                    "Could not disable premium SEM automation %s",
-                    entity_id,
-                )
-                continue
+        # Save before turning the automation off. If HA stops during
+        # the service call, SEM still knows it must restore the entity.
+        if unique_id not in self._managed_ids:
+            self._managed_ids.add(unique_id)
+            await self._async_save_managed_ids()
 
-            _LOGGER.debug(
-                "Disabled premium SEM automation %s because no valid "
-                "license is active",
+        try:
+            await self._hass.services.async_call(
+                AUTOMATION_DOMAIN,
+                AUTOMATION_SERVICE_TURN_OFF,
+                {"entity_id": entity_id},
+                blocking=True,
+            )
+        except HomeAssistantError:
+            _LOGGER.exception(
+                "Could not disable premium SEM automation %s",
                 entity_id,
             )
+            return
+
+        _LOGGER.debug(
+            "Disabled premium SEM automation %s because no valid "
+            "license is active",
+            entity_id,
+        )
 
     async def _async_restore_managed_automations(self) -> None:
         """Restore only automations that SEM previously turned off."""
