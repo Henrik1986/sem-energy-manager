@@ -568,6 +568,7 @@ automation:
 
 ################################################################################
   - alias: SEM - Scheduled discharge during high electricity prices 
+    id: sem_scheduled_discharge_high_prices
     mode: single
     triggers:
         - trigger: time_pattern
@@ -811,6 +812,7 @@ automation:
 
 ################################################################################
   - alias: SEM - Control solar export based on electricity price
+    id: sem_control_solar_export_electricity_price
     triggers:
       - trigger: state
         entity_id: sensor.sem_nordpool_sensor_state
@@ -889,6 +891,7 @@ automation:
 
 ################################################################################
   - alias: SEM - EV Charging Protection
+    id: sem_ev_charging_protection
     mode: restart
     triggers:
       - trigger: state
@@ -1233,6 +1236,7 @@ automation:
                   option: "Ladda elbil först"
 ################################################################################
   - alias: "SEM - Waitmode when cheap"
+    id: sem_waitmode_when_cheap
     triggers:
       - trigger: time_pattern
         minutes: "/15"
@@ -1419,6 +1423,7 @@ automation:
 
 
   - alias: "SEM - Battery use between 12-00"
+    id: sem_battery_use_12_00
     triggers:
       - trigger: time_pattern
         minutes: "/5"
@@ -1506,6 +1511,7 @@ automation:
 ################################################################################
 
   - alias: SEM - Battery use between 00-12
+    id: sem_battery_use_00_12
     triggers:
       - trigger: time_pattern
         minutes: "/5"
@@ -1931,6 +1937,7 @@ automation:
 
   # Plan EV charge now
   - alias: SEM - Start EV charge now
+    id: sem_start_ev_charge_now
     mode: restart
     triggers:
       - trigger: state
@@ -1971,6 +1978,7 @@ automation:
 
   # Start wallbox when charge window has started and charger is ready to charge  
   - alias: SEM - Start wallbox
+    id: sem_start_wallbox
     mode: single
     triggers:
       - trigger: template
@@ -2078,6 +2086,7 @@ automation:
 
   # Stop wallbox when charge window has ended or manual stop button is pressed
   - alias: SEM - Stop wallbox
+    id: sem_stop_wallbox
     mode: single
     triggers:
       - trigger: template
@@ -2365,6 +2374,7 @@ automation:
 
 
   - alias: SEM - Start Easee wallbox
+    id: sem_start_easee_wallbox
     mode: single
     triggers:
       - trigger: template
@@ -2466,6 +2476,7 @@ automation:
 
 
   - alias: SEM - Stop Easee
+    id: sem_stop_easee_wallbox
     mode: single
     triggers:
       - trigger: template
@@ -2734,6 +2745,7 @@ automation:
           value: "Zaptec-konfiguration genomförd"
 
   - alias: SEM - Start Zaptec
+    id: sem_start_zaptec
     mode: single
     triggers:
       - trigger: template
@@ -2833,6 +2845,7 @@ automation:
 
 
   - alias: SEM - Stop Zaptec
+    id: sem_stop_zaptec
     mode: single
     triggers:
       - trigger: template
