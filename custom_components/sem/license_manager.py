@@ -471,9 +471,19 @@ class SemLicenseManager:
 
         self._notify_listeners()
 
-        # Only a changed code or a missed daily check should contact Cloudflare.
-        # A code rejected earlier today is not retried on every Home Assistant restart.
-        if code and (not same_code or not self._api_was_checked_today()):
+        # Retry a request that was interrupted by a Home Assistant restart.
+        # Otherwise, contact Cloudflare only for a changed code or a missed
+        # daily check. A code rejected earlier today is not retried on restart.
+        interrupted_request = (
+            same_code
+            and stored.get("status") == "pending"
+            and not cache_has_token
+        )
+        if code and (
+            not same_code
+            or not self._api_was_checked_today()
+            or interrupted_request
+        ):
             await self._async_validate_current_code(code)
 
     async def async_stop(self) -> None:
