@@ -10,6 +10,7 @@ from homeassistant.helpers import config_validation as cv
 
 from .const import DOMAIN
 from .license_manager import SemLicenseManager
+from .license_automation_manager import SemLicenseAutomationManager
 from .systems.adapters import create_system_adapters
 from .systems.manager import SemSystemManager
 from .systems.registry import SemEntityRegistry
@@ -108,6 +109,16 @@ async def async_setup_entry(
     license_managers[entry.entry_id] = license_manager
     await license_manager.async_start()
 
+    license_automation_manager = SemLicenseAutomationManager(
+        hass,
+        license_manager,
+    )
+    license_automation_managers = hass.data[DOMAIN].setdefault(
+        "license_automation_managers", {}
+    )
+    license_automation_managers[entry.entry_id] = license_automation_manager
+    await license_automation_manager.async_start()
+
     await hass.config_entries.async_forward_entry_setups(
         entry, PLATFORMS
     )
@@ -125,6 +136,13 @@ async def async_unload_entry(
     )
 
     if unload_ok:
+        license_automation_manager = hass.data[DOMAIN].get(
+            "license_automation_managers", {}
+        ).pop(entry.entry_id, None)
+
+        if license_automation_manager is not None:
+            await license_automation_manager.async_stop()
+
         license_manager = hass.data[DOMAIN].get(
             "license_managers", {}
         ).pop(entry.entry_id, None)
