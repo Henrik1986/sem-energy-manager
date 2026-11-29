@@ -759,6 +759,7 @@ automation:
 
 ################################################################################
   - alias: SEM - Reset export override 1 to Auto
+    id: sem_reset_export_override_1_to_auto
     mode: single
     triggers:
       - trigger: template
@@ -786,6 +787,7 @@ automation:
 
 
   - alias: SEM - Reset export override 2 to Auto
+    id: sem_reset_export_override_2_to_auto
     mode: single
     triggers:
       - trigger: template
@@ -1192,6 +1194,7 @@ automation:
 
 ################################################################################
   - alias: "SEM - EV DYNAMIC CHOOSE"
+    id: sem_ev_dynamic_choose
     mode: single
 
     triggers:
