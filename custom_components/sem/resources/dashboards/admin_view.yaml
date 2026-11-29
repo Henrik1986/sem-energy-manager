@@ -1050,7 +1050,7 @@ views:
                           action: nothing
                   - type: markdown
                     content: >-
-                      Fyll i ditt användar-ID för att aktivera systemets
+                      Fyll i din licenskod för att aktivera systemets
                       samtliga funktioner. Om du saknar en användarkod fungerar
                       systemet ändå, men batteriet laddas då endast vid lönsamma
                       tidpunkter.
@@ -1065,37 +1065,36 @@ views:
 
                       ### 🔑 Licensstatus
 
-                        {% set code = states('input_text.sem_user_access_code') | trim %}
-                        {% set codes = states('sensor.sem_sys_state').split(',') %}
-                        {% set expiry = states('sensor.sem_sys_meta').split(',') %}
+                        {% set status = state_attr('binary_sensor.sem_license_active', 'status') %}
+                        {% set license_type = state_attr('binary_sensor.sem_license_active', 'license_type') %}
+                        {% set valid_until = state_attr('binary_sensor.sem_license_active', 'valid_until') %}
+                        {% set days_remaining = state_attr('binary_sensor.sem_license_active', 'days_remaining') %}
 
-                        {% if code == '' or code == 'unknown' or code == 'unavailable' %}
+                        {% if is_state('binary_sensor.sem_license_active', 'on') %}
+
+                        ✅ **Licens aktiv**
+                        **Licenstyp:** {{ 'Årslicens' if license_type == 'annual' else 'Demolicens' }}
+                        **Giltig till:** {{ as_datetime(valid_until).strftime('%Y-%m-%d') if valid_until else '–' }}
+                        **Dagar kvar:** {{ days_remaining if days_remaining is not none else '–' }}
+
+                        {% elif status == 'not_configured' %}
 
                         🆓 **Gratisversion**
 
-                        {% elif code in codes %}
+                        {% elif status == 'pending' %}
 
-                          {% set index = codes.index(code) %}
-                          {% set expiry_date = expiry[index] | trim %}
-                          {% set expiry_dt = as_datetime(expiry_date) %}
-                          {% set days_left = (expiry_dt.date() - now().date()).days %}
+                        ⏳ **Licensen kontrolleras**
 
-                          {% if days_left >= 0 %}
+                        {% elif status == 'unavailable' %}
 
-                        **Giltig till:** {{ expiry_date }}
-                        **Dagar kvar:** {{ days_left }}
-
-                          {% else %}
-
-                        ⚠️ **Licensen har gått ut**
-
-                        **Giltig till:** {{ expiry_date }}
-
-                          {% endif %}
+                        ⚠️ **Licensservern är inte tillgänglig**
 
                         {% else %}
 
-                        ⚠️ **Licensen har gått ut**
+                        ⚠️ **Licensen är inte giltig**
+                        {% if valid_until %}
+                        **Giltig till:** {{ as_datetime(valid_until).strftime('%Y-%m-%d') }}
+                        {% endif %}
 
                         {% endif %}
               - type: custom:vertical-stack-in-card
@@ -5717,11 +5716,11 @@ views:
                   - type: markdown
                     content: >-
                       🪲[Anmäl ett
-                      fel](https://github.com/Henrik1986/huawei-energy-managment/issues)
+                      fel](https://github.com/Henrik1986/sem-energy-manager/issues)
                       på Github. 
 
                       ✨Önska [ny
-                      funktion](https://github.com/Henrik1986/huawei-energy-managment/discussions)
+                      funktion](https://github.com/Henrik1986/sem-energy-manager/discussions)
                       på Github
           - type: custom:bubble-card
             card_type: pop-up
@@ -9274,7 +9273,7 @@ views:
                   Ta del av de senaste förbättringarna och nyheterna i systemet.
 
                   📖 [Läs mer om den senaste versionen och se alla
-                  ändringar](https://github.com/Henrik1986/huawei-energy-managment/releases)
+                  ändringar](https://github.com/Henrik1986/sem-energy-manager/releases)
 
 
                   <ha-alert alert-type="info">
