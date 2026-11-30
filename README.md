@@ -18,7 +18,7 @@ Designat för att ge högre självförsörjning, bättre ekonomi och full kontro
 Din anläggning måste vara integrerad med Home Assistant. 
 
 Anläggningar med fullt stöd
-- Huawei – https://github.com/wlcrs/huawei_solar ([Läs mer här](huawei.md)).
+- Huawei – https://github.com/wlcrs/huawei_solar [[Läs mer här](huawei.md)]
 
 Nedanstående anläggningar är kopplade, men ännu inte fullt testade. 
 - Solax - https://github.com/wills106/homeassistant-solax-modbus
