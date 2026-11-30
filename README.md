@@ -43,9 +43,9 @@ När Home Assistant har startat om:
 
 Integrationen, YAML-paketen, skripten och dashboarden levereras tillsammans i varje ny release. Starta alltid om Home Assistant efter uppdateringen så att de nya filerna läses in.
 
-## Licens och premiumfunktioner
+## Premiumfunktioner
 
-SEM:s grundfunktion är kostnadsfri och optimerar batteriladdningen utifrån elpriset. För premiumfunktion krävs licensnyckel*. 
+SEM:s grundfunktioner är kostnadsfria och optimerar batteriladdningen utifrån elpriset. För premiumfunktion krävs licensnyckel*. 
 
 ### Ansök om licenskod
 
