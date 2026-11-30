@@ -79,9 +79,4 @@ lovelace:
 ```
 
 Det är viktigt att först ta bort de gamla länkarna. Annars riskerar Home Assistant att läsa in både de gamla och nya paketfilerna parallellt. 
-Ladda ner en säkerhetskopiering av din Home Assistant innan du göra flytten till integrationen. 
-
-##
-(*) Licensnyckel kostar 399 kr/år. Du får alltid en gratis provperiod på 30 dagar. 
-
-(**) När du själv skickar in en licensansökan skickas ditt namn och din e-postadress via HTTPS till Pipedream, på adressen eoykr1nhqqhtmm5.m.pipedream.net. Uppgifterna används för att ta emot och hantera licensansökan samt för att kunna återkomma till dig via e-post. Denna överföring sker endast när du själv väljer att skicka in en ansökan. Den används inte vid den automatiska kontrollen av din licens.
+Ladda ner en säkerhetskopiering av din Home Assistant innan du göra flytten till integrationen.
