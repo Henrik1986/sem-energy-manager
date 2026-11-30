@@ -29,33 +29,35 @@ Nedanstående anläggningar är kopplade, men ännu inte fullt testade.
 1. Installera **Smart Energy Manager (SEM)** via marketplace.
 2. Lägg till SEM under **Inställningar → Enheter och tjänster → Lägg till integration**.
 3. Följ installationsflödet. Det kontrollerar att Nordpool, nödvändiga frontend-kort och SMHI finns tillgängliga och visar därefter YAML-konfigurationen som ska aktiveras.
+4. Installationen startar om Home Assistant
 
 ## Kom igång efter installationen
 
 När Home Assistant har startat om:
 
-1. Öppna dashboarden **Energisystem** via sidomenyn.
+1. Öppna dashboarden **Energisystem** via sidomenyn i Home Assistant.
 2. På dashboardens hemvy klickar du på ikonen **Mitt system** i den övre raden.
 3. Klicka på **Konfigurera** och följ anvisningarna för att färdigställa systemets inställningar.
 
 ## Uppdateringar
 
-Integrationskoden, YAML-paketen, skripten och dashboarden levereras tillsammans i varje ny release. Starta alltid om Home Assistant efter uppdateringen så att de nya filerna läses in.
+Integrationen, YAML-paketen, skripten och dashboarden levereras tillsammans i varje ny release. Starta alltid om Home Assistant efter uppdateringen så att de nya filerna läses in.
 
 ## Licens och premiumfunktioner
 
-SEM:s grundfunktion är kostnadsfri och optimerar batteriladdningen utifrån elpriset. För premiumfunktion krävs licensnyckel. 
+SEM:s grundfunktion är kostnadsfri och optimerar batteriladdningen utifrån elpriset. För premiumfunktion krävs licensnyckel*. 
 
 ### Ansök om licenskod
 
-Öppna SEM-dashboarden och välj **Mitt system → Köp användarkod**. Fyll i namn och e-postadress och tryck på **Ansök**. Du får därefter vidare instruktioner via e-post.
+Öppna SEM-dashboarden och välj **Mitt system → Köp användarkod**. Fyll i namn och e-postadress och tryck på **Ansök**. Du får därefter vidare instruktioner via e-post**.
 
 
 ## ⚠️Befintliga installationer
 
-Om du uppdaterar från det gamla systemet (v.7.7.0 eller nyare) behöver du först ändra länkarna i `configuration.yaml` så att de gamla filerna inte längre läses in.
+Om du uppdaterar från det gamla systemet (v.7.7.0 eller nyare) behöver du först ändra sökvägarna i `configuration.yaml` så att de gamla filerna inte längre läses in.
 
-1. Ta bort eller ersätt den gamla paketsökvägen: `!include_dir_named packages`. (Om du har andra paket än SEM behöver du manuellt ta bort mappen sem från packages)
+1. Ersätt den gamla paketsökvägen: `!include_dir_named packages`.
+   Om du flera paket i mappen packages behöver du manuellt ta bort mappen sem. 
 
 ```yaml
 homeassistant:
@@ -63,7 +65,7 @@ homeassistant:
 ```
 Om ett `homeassistant:`-block redan finns ska du lägga till `packages:` under det befintliga blocket, inte skapa ett till.
 
-2. Ta bort eller ersätt den gamla dashboard-sökvägen: `filename: dashboards/admin_view.yaml`.
+2. Ersätt den gamla dashboard-sökvägen: `filename: dashboards/admin_view.yaml`.
 
 ```yaml
 lovelace:
@@ -79,3 +81,8 @@ lovelace:
 
 Det är viktigt att först ta bort de gamla länkarna. Annars riskerar Home Assistant att läsa in både de gamla och nya paketfilerna parallellt. 
 Ladda ner en säkerhetskopiering av din Home Assistant innan du göra flytten till integrationen. 
+
+##
+(*) Licencnyckel kotar 399 kr/år och finansierar utveckling av systemet och du får personlig support. Du får alltid en gratis provperiod på 30 dagar. 
+
+(**) När du själv skickar in en licensansökan skickas ditt namn och din e-postadress via HTTPS till Pipedream, på adressen eoykr1nhqqhtmm5.m.pipedream.net. Uppgifterna används för att ta emot och hantera licensansökan samt för att kunna återkomma till dig via e-post. Denna överföring sker endast när du själv väljer att skicka in en ansökan. Den används inte vid den automatiska kontrollen av din licens.
