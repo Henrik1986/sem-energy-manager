@@ -59,7 +59,9 @@ async def async_setup_entry(
     async_add_entities,
 ) -> None:
     """Set up SEM sensors."""
-    package_path = hass.config.path("sem")
+    package_path = str(
+        Path(__file__).parent / "resources" / "packages" / "sem"
+    )
     info = await hass.async_add_executor_job(check_installation, package_path)
 
     entities = []
