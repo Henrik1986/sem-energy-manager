@@ -45,12 +45,11 @@ Integrationen, YAML-paketen, skripten och dashboarden levereras tillsammans i va
 
 ## Premiumfunktioner
 
-SEM:s grundfunktioner är kostnadsfria och optimerar batteriladdningen utifrån elpriset. För premiumfunktion krävs licensnyckel*. 
+SEM:s grundfunktioner är kostnadsfria och optimerar batteriladdningen utifrån elpriset. Information om premiumfunktioner, licenspris, licensvalidering och hantering av personuppgifter finns i [Licens och premiumfunktioner](PREMIUMFUNKTIONER.md).
 
 ### Ansök om licenskod
 
-Öppna SEM-dashboarden och välj **Mitt system → Köp användarkod**. Fyll i namn och e-postadress och tryck på **Ansök**. Du får därefter vidare instruktioner via e-post**.
-
+Öppna SEM-dashboarden och välj **Mitt system → Köp användarkod**. Fyll i namn och e-postadress och tryck på **Ansök**. Du får därefter vidare instruktioner via e-post.
 
 ## ⚠️Befintliga installationer
 
