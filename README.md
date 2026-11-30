@@ -49,7 +49,7 @@ SEM:s grundfunktioner är kostnadsfria och optimerar batteriladdningen utifrån 
 
 ### Ansök om licenskod
 
-Öppna SEM-dashboarden och välj **Mitt system → Köp användarkod. Fyll i namn och e-postadress och tryck på **Ansök**. Du får därefter vidare instruktioner via e-post.
+Öppna SEM-dashboarden och välj **Mitt system** → Köp användarkod. Fyll i namn och e-postadress och tryck på **Ansök**. Du får därefter vidare instruktioner via e-post.
 
 ## ⚠️Befintliga installationer
 
