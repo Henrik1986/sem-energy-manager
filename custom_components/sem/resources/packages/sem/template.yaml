@@ -221,6 +221,19 @@ template:
         state: >
           {{ state_attr('sensor.sem_battery_charge_energy_1a_2', 'battery_capacity') | float(0) }}
 
+      # CHECK IF THE SYSTEM IS UP TO DATE
+      - name: "sem_update_status"
+        state: >
+          {% set local = states('sensor.sem_version') | replace('v.', '') | replace('v', '') %}
+          {% set remote = states('sensor.sem_github_latest_release') %}
+          {% if local in ['unknown','unavailable'] or remote in ['unknown','unavailable'] %}
+            ❔ Okänt
+          {% elif local == remote %}
+            ✅ Uppdaterat
+          {% else %}
+            🎉 Uppdatering tillgänglig
+          {% endif %}
+
       ### GRAFER ###
       # GRID EXPORT GRAPH
       - name: "sem_export_power_graph"
@@ -6666,9 +6679,16 @@ template:
       - trigger: time
         at: "01:00:00"
     condition:
-      - condition: state
-        entity_id: binary_sensor.sem_license_active
-        state: "on"
+      - condition: template
+        value_template: >
+          {% set user_code = states('input_text.sem_user_access_code') | trim %}
+          {% set codes_raw = states('sensor.sem_sys_state') %}
+          {% if user_code != '' and codes_raw %}
+            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
+            {{ user_code in codes_list }}
+          {% else %}
+            false
+          {% endif %}
     sensor:
       - name: "sem_export_limit"
         unique_id: sem_export_limit
@@ -6760,9 +6780,16 @@ template:
       - trigger: time
         at: "05:45:00"
     condition:
-      - condition: state
-        entity_id: binary_sensor.sem_license_active
-        state: "on"
+      - condition: template
+        value_template: >
+          {% set user_code = states('input_text.sem_user_access_code') | trim %}
+          {% set codes_raw = states('sensor.sem_sys_state') %}
+          {% if user_code != '' and codes_raw %}
+            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
+            {{ user_code in codes_list }}
+          {% else %}
+            false
+          {% endif %}
     sensor:
       - name: "sem_battery_cheap_interval_2_1a"
         unique_id: sem_battery_cheap_interval_2_1a
@@ -6885,9 +6912,16 @@ template:
       - trigger: time
         at: "11:45:00"
     condition:
-      - condition: state
-        entity_id: binary_sensor.sem_license_active
-        state: "on"
+      - condition: template
+        value_template: >
+          {% set user_code = states('input_text.sem_user_access_code') | trim %}
+          {% set codes_raw = states('sensor.sem_sys_state') %}
+          {% if user_code != '' and codes_raw %}
+            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
+            {{ user_code in codes_list }}
+          {% else %}
+            false
+          {% endif %}
     sensor:
       - name: "sem_battery_cheap_interval_1a_2"
         unique_id: sem_battery_cheap_interval_1a_2
@@ -7372,9 +7406,16 @@ template:
       - trigger: time
         at: "16:00:00"
     condition:
-      - condition: state
-        entity_id: binary_sensor.sem_license_active
-        state: "on"
+      - condition: template
+        value_template: >
+          {% set user_code = states('input_text.sem_user_access_code') | trim %}
+          {% set codes_raw = states('sensor.sem_sys_state') %}
+          {% if user_code != '' and codes_raw %}
+            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
+            {{ user_code in codes_list }}
+          {% else %}
+            false
+          {% endif %}
     sensor:
       - name: sem_export_window_1
         unique_id: sem_export_window_1
@@ -7756,9 +7797,16 @@ template:
       - trigger: time
         at: "03:00:00"
     condition:
-      - condition: state
-        entity_id: binary_sensor.sem_license_active
-        state: "on"
+      - condition: template
+        value_template: >
+          {% set user_code = states('input_text.sem_user_access_code') | trim %}
+          {% set codes_raw = states('sensor.sem_sys_state') %}
+          {% if user_code != '' and codes_raw %}
+            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
+            {{ user_code in codes_list }}
+          {% else %}
+            false
+          {% endif %}
     sensor:
       - name: sem_export_window_2
         unique_id: sem_export_window_2
@@ -8970,9 +9018,16 @@ template:
         from: "off"
         to: "on"
     condition:
-      - condition: state
-        entity_id: binary_sensor.sem_license_active
-        state: "on"
+      - condition: template
+        value_template: >
+          {% set user_code = states('input_text.sem_user_access_code') | trim %}
+          {% set codes_raw = states('sensor.sem_sys_state') %}
+          {% if user_code != '' and codes_raw %}
+            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
+            {{ user_code in codes_list }}
+          {% else %}
+            false
+          {% endif %}
       - condition: template
         value_template: >
           {% set charge_time = states('sensor.sem_ev_charge_time') %}
@@ -9251,8 +9306,7 @@ template:
 
 
 
-# BATTERY USE INTERVAL 1 00-12
-  - trigger:
+  - triggers:
       # Första beräkningen när nattladdningen är klar
       - trigger: state
         entity_id: input_boolean.sem_interval_2
@@ -9285,6 +9339,22 @@ template:
           }}
         id: capacity
 
+      # Omvärdera fem minuter före intervallets slut
+      - trigger: template
+        value_template: >
+          {% set interval = states('sensor.sem_battery_use_interval_2') %}
+          {% if interval not in ['unknown', 'unavailable', ''] and ' - ' in interval %}
+            {% set end = as_datetime(interval.split(' - ')[1]) %}
+            {{
+              end is not none
+              and now() >= end - timedelta(minutes=5)
+              and now() < end
+            }}
+          {% else %}
+            false
+          {% endif %}
+        id: interval_end
+
     sensor:
       - name: "sem_battery_use_interval_2"
         unique_id: sem_battery_use_interval_2
@@ -9312,12 +9382,17 @@ template:
             trigger is defined and trigger.id == 'capacity'
           %}
 
+          {% set interval_end_trigger =
+            trigger is defined and trigger.id == 'interval_end'
+          %}
+
           {% set recalculate =
             initial_trigger
             or (
               is_state('input_boolean.sem_interval_2', 'off')
               and (
                 capacity_trigger
+                or interval_end_trigger
                 or states('sensor.sem_battery_use_interval_2')[:10] != now().date() | string
               )
             )
@@ -9756,7 +9831,15 @@ template:
               trigger is defined and trigger.id == 'capacity'
             %}
 
+            {% set interval_end_trigger =
+              trigger is defined and trigger.id == 'interval_end'
+            %}
+
             {% if initial_trigger
+              or (
+                interval_end_trigger
+                and is_state('input_boolean.sem_interval_2', 'off')
+              )
               or (
                 capacity_trigger
                 and is_state('input_boolean.sem_interval_2', 'off')
@@ -9812,6 +9895,22 @@ template:
           }}
         id: capacity
 
+      # Omvärdera fem minuter före intervallets slut
+      - trigger: template
+        value_template: >
+          {% set interval = states('sensor.sem_battery_use_interval_1') %}
+          {% if interval not in ['unknown', 'unavailable', ''] and ' - ' in interval %}
+            {% set end = as_datetime(interval.split(' - ')[1]) %}
+            {{
+              end is not none
+              and now() >= end - timedelta(minutes=5)
+              and now() < end
+            }}
+          {% else %}
+            false
+          {% endif %}
+        id: interval_end
+
     sensor:
       - name: "sem_battery_use_interval_1"
         unique_id: sem_battery_use_interval_1
@@ -9831,11 +9930,16 @@ template:
             ) | float(0)
           %}
 
+          {% set interval_end_trigger =
+            trigger is defined and trigger.id == 'interval_end'
+          %}
+
           {% set recalculate =
             is_state('input_boolean.sem_interval_1a', 'off')
             and (
               previous_capacity <= 0
               or current_capacity >= previous_capacity + 1
+              or interval_end_trigger
               or states('sensor.sem_battery_use_interval_1')[:10] != now().date() | string
             )
           %}
@@ -10274,6 +10378,7 @@ template:
             {{ states('sensor.sem_battery_use_interval_1') }}
 
           {% endif %}
+
         attributes:
           last_calculated_capacity: >
             {% set current_capacity =
@@ -10290,17 +10395,24 @@ template:
               ) | float(0)
             %}
 
+            {% set interval_end_trigger =
+              trigger is defined and trigger.id == 'interval_end'
+            %}
+
             {% if is_state('input_boolean.sem_interval_1a', 'off')
               and (
                 previous_capacity <= 0
                 or current_capacity >= previous_capacity + 1
+                or interval_end_trigger
               ) %}
               {{ current_capacity }}
             {% else %}
               {{ previous_capacity }}
             {% endif %}
+
           raw_price_used: >
             {{ states('sensor.sem_battery_avg_price') | float(0) | round(3) }}
+
           avg_price_used: >
             {% set grid_kwh = states('input_number.sem_battery_grid_kwh') | float(0) %}
             {% set solar_kwh = states('input_number.sem_battery_solar_kwh') | float(0) %}
