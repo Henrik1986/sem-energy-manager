@@ -83,6 +83,6 @@ Det är viktigt att först ta bort de gamla länkarna. Annars riskerar Home Assi
 Ladda ner en säkerhetskopiering av din Home Assistant innan du göra flytten till integrationen. 
 
 ##
-(*) Licencnyckel kotar 399 kr/år och finansierar utveckling av systemet och du får personlig support. Du får alltid en gratis provperiod på 30 dagar. 
+(*) Licensnyckel kostar 399 kr/år. Du får alltid en gratis provperiod på 30 dagar. 
 
 (**) När du själv skickar in en licensansökan skickas ditt namn och din e-postadress via HTTPS till Pipedream, på adressen eoykr1nhqqhtmm5.m.pipedream.net. Uppgifterna används för att ta emot och hantera licensansökan samt för att kunna återkomma till dig via e-post. Denna överföring sker endast när du själv väljer att skicka in en ansökan. Den används inte vid den automatiska kontrollen av din licens.
