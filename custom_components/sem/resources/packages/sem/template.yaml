@@ -6679,16 +6679,9 @@ template:
       - trigger: time
         at: "01:00:00"
     condition:
-      - condition: template
-        value_template: >
-          {% set user_code = states('input_text.sem_user_access_code') | trim %}
-          {% set codes_raw = states('sensor.sem_sys_state') %}
-          {% if user_code != '' and codes_raw %}
-            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
-            {{ user_code in codes_list }}
-          {% else %}
-            false
-          {% endif %}
+      - condition: state
+        entity_id: binary_sensor.sem_license_active
+        state: "on"
     sensor:
       - name: "sem_export_limit"
         unique_id: sem_export_limit
@@ -6780,16 +6773,9 @@ template:
       - trigger: time
         at: "05:45:00"
     condition:
-      - condition: template
-        value_template: >
-          {% set user_code = states('input_text.sem_user_access_code') | trim %}
-          {% set codes_raw = states('sensor.sem_sys_state') %}
-          {% if user_code != '' and codes_raw %}
-            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
-            {{ user_code in codes_list }}
-          {% else %}
-            false
-          {% endif %}
+      - condition: state
+        entity_id: binary_sensor.sem_license_active
+        state: "on"
     sensor:
       - name: "sem_battery_cheap_interval_2_1a"
         unique_id: sem_battery_cheap_interval_2_1a
@@ -6912,16 +6898,9 @@ template:
       - trigger: time
         at: "11:45:00"
     condition:
-      - condition: template
-        value_template: >
-          {% set user_code = states('input_text.sem_user_access_code') | trim %}
-          {% set codes_raw = states('sensor.sem_sys_state') %}
-          {% if user_code != '' and codes_raw %}
-            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
-            {{ user_code in codes_list }}
-          {% else %}
-            false
-          {% endif %}
+      - condition: state
+        entity_id: binary_sensor.sem_license_active
+        state: "on"
     sensor:
       - name: "sem_battery_cheap_interval_1a_2"
         unique_id: sem_battery_cheap_interval_1a_2
@@ -7406,16 +7385,9 @@ template:
       - trigger: time
         at: "16:00:00"
     condition:
-      - condition: template
-        value_template: >
-          {% set user_code = states('input_text.sem_user_access_code') | trim %}
-          {% set codes_raw = states('sensor.sem_sys_state') %}
-          {% if user_code != '' and codes_raw %}
-            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
-            {{ user_code in codes_list }}
-          {% else %}
-            false
-          {% endif %}
+      - condition: state
+        entity_id: binary_sensor.sem_license_active
+        state: "on"
     sensor:
       - name: sem_export_window_1
         unique_id: sem_export_window_1
@@ -7797,16 +7769,9 @@ template:
       - trigger: time
         at: "03:00:00"
     condition:
-      - condition: template
-        value_template: >
-          {% set user_code = states('input_text.sem_user_access_code') | trim %}
-          {% set codes_raw = states('sensor.sem_sys_state') %}
-          {% if user_code != '' and codes_raw %}
-            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
-            {{ user_code in codes_list }}
-          {% else %}
-            false
-          {% endif %}
+      - condition: state
+        entity_id: binary_sensor.sem_license_active
+        state: "on"
     sensor:
       - name: sem_export_window_2
         unique_id: sem_export_window_2
@@ -9018,16 +8983,9 @@ template:
         from: "off"
         to: "on"
     condition:
-      - condition: template
-        value_template: >
-          {% set user_code = states('input_text.sem_user_access_code') | trim %}
-          {% set codes_raw = states('sensor.sem_sys_state') %}
-          {% if user_code != '' and codes_raw %}
-            {% set codes_list = codes_raw.split(',') | map('trim') | list %}
-            {{ user_code in codes_list }}
-          {% else %}
-            false
-          {% endif %}
+      - condition: state
+        entity_id: binary_sensor.sem_license_active
+        state: "on"
       - condition: template
         value_template: >
           {% set charge_time = states('sensor.sem_ev_charge_time') %}
