@@ -9347,7 +9347,7 @@ template:
             {% set end = as_datetime(interval.split(' - ')[1]) %}
             {{
               end is not none
-              and now() >= end - timedelta(minutes=5)
+              and now() >= end - timedelta(minutes=1)
               and now() < end
             }}
           {% else %}
@@ -9903,7 +9903,7 @@ template:
             {% set end = as_datetime(interval.split(' - ')[1]) %}
             {{
               end is not none
-              and now() >= end - timedelta(minutes=5)
+              and now() >= end - timedelta(minutes=1)
               and now() < end
             }}
           {% else %}
