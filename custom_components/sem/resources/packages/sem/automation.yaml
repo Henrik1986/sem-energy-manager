@@ -7,12 +7,21 @@ automation:
       - trigger: time
         at: "14:30:00"
       - trigger: time
-        at: "00:00:00"
+        at: "00:10:00"
+      - trigger: state
+        entity_id: sensor.sem_nordpool_active
+        to: "unknown"
+        for:
+          minutes: 2
+      - trigger: state
+        entity_id: sensor.sem_nordpool_active
+        to: "unavailable"
+        for:
+          minutes: 2
     actions:
       - action: homeassistant.reload_config_entry
         data:
           entry_id: "{{ states('input_text.sem_nordpool_entry_inofficial') }}"
-
 ################################################################################
 
   - alias: SEM - Uppdatera installationsvärden
@@ -910,7 +919,7 @@ automation:
             false
           {% endif %}
       - trigger: time_pattern
-        minutes: "/15"
+        minutes: "/5"
     condition:
       - condition: state
         entity_id: input_boolean.sem_ev_charging_protection_enabled
@@ -1422,11 +1431,14 @@ automation:
               - condition: template
                 value_template: >
                   {% set raw = states('sensor.sem_battery_use_interval_1') %}
-                  {% if ' - ' in raw %}
+
+                  {% if raw in ['unknown', 'unavailable', ''] %}
+                      true
+                  {% elif ' - ' in raw %}
                     {% set start = as_datetime(raw.split(' - ')[0]) %}
                     {% set end = as_datetime(raw.split(' - ')[1]) %}
                     {{ start is not none and end is not none
-                       and (now() < start or now() >= end) }}
+                        and (now() < start or now() >= end) }}
                   {% else %}
                     false
                   {% endif %}
@@ -1503,7 +1515,10 @@ automation:
               - condition: template
                 value_template: >
                   {% set raw = states('sensor.sem_battery_use_interval_2') %}
-                  {% if ' - ' in raw %}
+
+                  {% if raw in ['unknown', 'unavailable', ''] %}
+                    true
+                  {% elif ' - ' in raw %}
                     {% set start = as_datetime(raw.split(' - ')[0]) %}
                     {% set end = as_datetime(raw.split(' - ')[1]) %}
                     {{ start is not none and end is not none
