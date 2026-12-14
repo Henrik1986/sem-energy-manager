@@ -1,11 +1,11 @@
 {
   "domain": "sem",
   "name": "SEM",
+  "categories": [
+    "energy"
+  ],
   "codeowners": [
     "@henrik1986"
-  ],
-  "categories": [
-  "energy"
   ],
   "config_flow": true,
   "dependencies": [],
