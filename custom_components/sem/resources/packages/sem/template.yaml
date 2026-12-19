@@ -221,19 +221,6 @@ template:
         state: >
           {{ state_attr('sensor.sem_battery_charge_energy_1a_2', 'battery_capacity') | float(0) }}
 
-      # CHECK IF THE SYSTEM IS UP TO DATE
-      - name: "sem_update_status"
-        state: >
-          {% set local = states('sensor.sem_version') | replace('v.', '') | replace('v', '') %}
-          {% set remote = states('sensor.sem_github_latest_release') %}
-          {% if local in ['unknown','unavailable'] or remote in ['unknown','unavailable'] %}
-            ❔ Okänt
-          {% elif local == remote %}
-            ✅ Uppdaterat
-          {% else %}
-            🎉 Uppdatering tillgänglig
-          {% endif %}
-
       ### GRAFER ###
       # GRID EXPORT GRAPH
       - name: "sem_export_power_graph"
