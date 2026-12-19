@@ -30,6 +30,16 @@ utility_meter:
     cycle: daily
     unique_id: sem_export
 
+# HOUSE KWH DAILY
+  sem_house_kwh:
+    source: sensor.sem_house_power_tot
+    cycle: daily
+    unique_id: sem_house_kwh
+
+
+
+    
+
 ############# COST WITHOUT SYSTEM  ##################
 
 # COST SEK WITHOUT SYSTEM DAILY
