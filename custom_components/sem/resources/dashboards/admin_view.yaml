@@ -823,7 +823,7 @@ views:
               position: sidebar
           - type: heading
             heading_style: subtitle
-            heading: Systemets driftplan (AI Analys)
+            heading: Systemets driftplan
             icon: mdi:creation
             tap_action:
               action: navigate
@@ -1029,11 +1029,11 @@ views:
             cards:
               - type: picture
                 image:
-                  media_content_id: media-source://image_upload/c21f90950c145de9d3418c598dff583d
+                  media_content_id: media-source://image_upload/7c75c9d66f96af957d53d79da4331473
                   media_content_type: image/png
                   metadata:
-                    title: b6985360-eb4d-4bd2-9774-d019db030456.png
-                    thumbnail: /api/image/serve/c21f90950c145de9d3418c598dff583d/256x256
+                    title: logo.png
+                    thumbnail: /api/image/serve/7c75c9d66f96af957d53d79da4331473/256x256
                     media_class: image
                     navigateIds:
                       - {}
@@ -1041,6 +1041,10 @@ views:
                         media_content_id: media-source://image_upload
               - type: custom:vertical-stack-in-card
                 cards:
+                  - type: heading
+                    icon: mdi:account
+                    heading_style: subtitle
+                    heading: Användarinformation
                   - type: entities
                     entities:
                       - entity: input_text.sem_user_access_code
@@ -1050,9 +1054,9 @@ views:
                           action: nothing
                   - type: markdown
                     content: >-
-                      Fyll i din licenskod för att aktivera systemets
-                      samtliga funktioner. Om du saknar en användarkod fungerar
-                      systemet ändå, men batteriet laddas då endast vid lönsamma
+                      Fyll i din licenskod för att aktivera systemets samtliga
+                      funktioner. Om du saknar en användarkod fungerar systemet
+                      ändå, men batteriet laddas då endast vid lönsamma
                       tidpunkter.
 
 
@@ -1099,11 +1103,137 @@ views:
                         {% endif %}
               - type: custom:vertical-stack-in-card
                 cards:
-                  - type: entities
-                    entities:
-                      - entity: input_button.sem_update_installation_values
-                        icon: mdi:creation
-                        name: 'Snabbkonfiguration '
+                  - type: heading
+                    icon: mdi:cog
+                    heading: Systemöversikt
+                    heading_style: subtitle
+                  - type: markdown
+                    content: >-
+                      {% set bad = ['unknown', 'unavailable', '', None] %}
+
+                      {% set errors = [] %}
+
+
+                      {# Kontrollera SEM-integrationen och lokal hjälpare #}
+
+                      {% set sem_status_entity = 'sensor.sem_entity_status' %}
+
+                      {% if states(sem_status_entity) in bad and
+                      states('sensor.sem_energy_system_entity_status') not in
+                      bad %}
+
+                      {% set sem_status_entity =
+                      'sensor.sem_energy_system_entity_status' %}
+
+                      {% endif %}
+
+
+                      {% set sem_status = states(sem_status_entity) %}
+
+                      {% set helper_entity =
+                      'input_number.sem_batteries_end_of_discharge_soc' %}
+
+                      {% set helper_state = states(helper_entity) %}
+
+
+                      {% if sem_status != 'OK' or helper_state in bad %}
+
+                      {% set errors = errors + ['**Kontrollera integrationen
+                      SEM**'] %}
+
+                      {% if sem_status in bad %}
+
+                      {% set errors = errors + [sem_status_entity ~ ' (saknas
+                      eller är otillgänglig)'] %}
+
+                      {% else %}
+
+                      {% set errors = errors + [state_attr(sem_status_entity,
+                      'status_message') or sem_status] %}
+                          {% set action_required = state_attr(sem_status_entity, 'action_required') %}
+                          {% if action_required and action_required != 'Ingen åtgärd behövs.' %}
+                            {% set errors = errors + [action_required] %}
+                          {% endif %}
+                        {% endif %}
+                        {% if helper_state in bad %}
+                          {% set errors = errors + [helper_entity ~ ' saknas eller är otillgänglig'] %}
+                        {% endif %}
+                      {% endif %}
+
+
+                      {# Kontrollera SMHI #}
+
+                      {% if states('weather.smhi_home') in bad %}
+                        {% set errors = errors + ['**SMHI** – weather.smhi_home saknas'] %}
+                      {% endif %}
+
+
+                      {# Kontrollera Nordpool #}
+
+                      {% if integration_entities('nordpool') | count == 0 %}
+                        {% set errors = errors + ['**Nordpool** – integrationen saknas'] %}
+                      {% endif %}
+
+
+                      {# Kontrollera HACS-kort #}
+
+                      {% set missing = [] %}
+
+                      {% if states('sensor.sem_hacs_apexcharts_card') != 'OK' %}
+                        {% set missing = missing + ['ApexCharts Card (saknas)'] %}
+                      {% endif %}
+
+                      {% if states('sensor.sem_hacs_bubble_card') != 'OK' %}
+
+                      {% set missing = missing + ['Bubble Card (saknas)'] %}
+
+                      {% endif %}
+                        {% if states('sensor.sem_hacs_energy_flow_card_plus') != 'OK' %}
+                        {% set missing = missing + ['Energy Flow Card Plus (saknas)'] %}
+                      {% endif %}
+
+
+                      {% if states('sensor.sem_hacs_vertical_stack_in_card') !=
+                      'OK' %}
+                        {% set missing = missing + ['Vertical Stack In Card (saknas)'] %}
+                      {% endif %}
+                          
+                      {% if missing | length > 0 %}{% set errors = errors + 
+
+                      ['**HACS** – ' ~ (missing | join(', '))] %}
+
+                      {% endif %}
+
+
+                      {# Visa resultat #}
+
+                      {% if errors | length > 0 %}
+
+                      ❌ **Systemkontroll – Fel upptäckta**
+
+                      {% for error in errors %}
+
+                      - {{ error }}
+
+                      {% endfor %}
+
+                      {% else %}
+
+                      ✅ Allt är korrekt installerat och alla systemkontroller är
+                      godkända.
+
+                      {% endif %}
+
+
+                      **⚠️ VARNING!**
+
+                      Detta är ett hobbyprojekt – använd på eget ansvar.
+              - type: custom:vertical-stack-in-card
+                cards:
+                  - type: heading
+                    icon: mdi:creation
+                    heading: 'Snabbkonfiguration '
+                    heading_style: subtitle
                   - type: markdown
                     content: >-
                       Du kan låta systemet automatisera stora delar av
@@ -1115,124 +1245,20 @@ views:
                       ⚠️ **Observera!**  
 
                       När systemet automatiskt fyller i konfigurationen hämtas
-                      aktuella värden från dina integrerade system.
+                      aktuella värden från dina integrerade system. Har du redan
+                      fyllt i konfiguration kommer dina inställningar att
+                      skrivas över. 
+                  - type: entities
+                    entities:
+                      - entity: input_button.sem_update_installation_values
+                        icon: mdi:creation
+                        name: 'Kör snabbkonfiguration '
                   - type: markdown
                     content: >-
                       **Status:** {% set status =
                       states('input_text.sem_installation_status') %}{% if
                       status not in ['', 'unknown', 'unavailable'] %}{{ status
                       }}{% endif %}
-              - type: markdown
-                content: >-
-                  {% set bad = ['unknown', 'unavailable', '', None] %}
-
-                  {% set errors = [] %}
-
-
-                  {# Kontrollera SEM-integrationen och lokal hjälpare #}
-
-                  {% set sem_status_entity = 'sensor.sem_entity_status' %}
-
-                  {% if states(sem_status_entity) in bad and
-                  states('sensor.sem_energy_system_entity_status') not in bad %}
-                    {% set sem_status_entity = 'sensor.sem_energy_system_entity_status' %}
-                  {% endif %}
-
-
-                  {% set sem_status = states(sem_status_entity) %}
-
-                  {% set helper_entity =
-                  'input_number.sem_batteries_end_of_discharge_soc' %}
-
-                  {% set helper_state = states(helper_entity) %}
-
-
-                  {% if sem_status != 'OK' or helper_state in bad %}
-                    {% set errors = errors + ['**SEM**'] %}
-                    {% if sem_status in bad %}
-                      {% set errors = errors + [sem_status_entity ~ ' saknas eller är otillgänglig'] %}
-                    {% else %}
-                      {% set errors = errors + [state_attr(sem_status_entity, 'status_message') or sem_status] %}
-                      {% set action_required = state_attr(sem_status_entity, 'action_required') %}
-                      {% if action_required and action_required != 'Ingen åtgärd behövs.' %}
-                        {% set errors = errors + [action_required] %}
-                      {% endif %}
-                    {% endif %}
-                    {% if helper_state in bad %}
-                      {% set errors = errors + [helper_entity ~ ' saknas eller är otillgänglig'] %}
-                    {% endif %}
-                  {% endif %}
-
-
-                  {# Kontrollera SMHI #}
-
-                  {% if states('weather.smhi_home') in bad %}
-                    {% set errors = errors + ['**SMHI** – weather.smhi_home saknas'] %}
-                  {% endif %}
-
-
-                  {# Kontrollera Nordpool #}
-
-                  {% if integration_entities('nordpool') | count == 0 %}
-                    {% set errors = errors + ['**Nordpool** – integrationen saknas'] %}
-                  {% endif %}
-
-
-                  {# Kontrollera HACS-kort #}
-
-                  {% set missing = [] %}
-
-
-                  {% if states('sensor.sem_hacs_apexcharts_card') != 'OK' %}
-                    {% set missing = missing + ['ApexCharts Card'] %}
-                  {% endif %}
-
-
-                  {% if states('sensor.sem_hacs_bubble_card') != 'OK' %}
-                    {% set missing = missing + ['Bubble Card'] %}
-                  {% endif %}
-
-
-                  {% if states('sensor.sem_hacs_energy_flow_card_plus') != 'OK'
-                  %}
-                    {% set missing = missing + ['Energy Flow Card Plus'] %}
-                  {% endif %}
-
-
-                  {% if states('sensor.sem_hacs_lovelace_layout_card') != 'OK'
-                  %}
-                    {% set missing = missing + ['Lovelace Layout Card'] %}
-                  {% endif %}
-
-
-                  {% if states('sensor.sem_hacs_vertical_stack_in_card') != 'OK'
-                  %}
-                    {% set missing = missing + ['Vertical Stack In Card'] %}
-                  {% endif %}
-
-
-                  {% if missing | length > 0 %}
-                    {% set errors = errors + ['**HACS** – Saknas: ' ~ (missing | join(', '))] %}
-                  {% endif %}
-
-
-                  {# Visa resultat #}
-
-                  {% if errors | length > 0 %}
-                    ❌ **Systemkontroll – Fel upptäckta**
-
-                    {% for error in errors %}
-                      - {{ error }}
-                    {% endfor %}
-                  {% else %}
-                    ✅ **Allt är korrekt installerat och alla systemkontroller är godkända.**
-                  {% endif %}
-
-
-
-                  **⚠️ VARNING!**
-
-                  Detta är ett hobbyprojekt – använd på eget ansvar. 
               - type: custom:bubble-card
                 card_type: sub-buttons
                 sub_button:
@@ -1357,6 +1383,7 @@ views:
                     entity: input_number.sem_charge_strategy
                     name: Profil
                     icon: mdi:creation
+                    color: primary
                     show_entity_picture: false
                     hide_state: false
                     vertical: false
@@ -1488,6 +1515,7 @@ views:
                           entity: input_number.sem_export_strategy
                           name: Profil
                           icon: mdi:creation
+                          color: primary
                           show_entity_picture: false
                           hide_state: false
                           vertical: false
@@ -4368,7 +4396,7 @@ views:
                 rows: 0.938
                 hide_main_background: false
                 footer_mode: false
-              - type: custom:vertical-stack-in-card
+              - type: vertical-stack
                 cards:
                   - type: conditional
                     conditions:
@@ -4382,233 +4410,318 @@ views:
                           icon: mdi:creation-outline
                           heading: BETA - Smart laddning
                           heading_style: title
-                        - type: custom:vertical-stack-in-card
-                          cards:
-                            - type: custom:apexcharts-card
-                              update_interval: 10sec
-                              graph_span: 48h
-                              cache: false
-                              span:
-                                start: day
-                                offset: +0H
-                              header:
-                                title: Laddbox
-                                show: false
-                                show_states: false
-                                colorize_states: true
-                              hours_12: false
-                              stacked: false
-                              experimental:
-                                color_threshold: true
-                              yaxis:
-                                - id: spotpris
-                                  opposite: false
-                                  show: true
-                                  decimals: 1
-                                  min: 0
-                                  apex_config:
-                                    title:
-                                      text: Elpris (SEK/kWh)
-                                - id: solar_power
-                                  opposite: true
-                                  show: true
-                                  apex_config:
-                                    title:
-                                      text: Solel (kWh)
-                                - id: charge
-                                  opposite: true
-                                  show: false
-                                  max: 1
+                        - type: custom:apexcharts-card
+                          update_interval: 10sec
+                          graph_span: 48h
+                          cache: false
+                          span:
+                            start: day
+                            offset: +0H
+                          header:
+                            title: Laddbox
+                            show: false
+                            show_states: false
+                            colorize_states: true
+                          hours_12: false
+                          stacked: false
+                          experimental:
+                            color_threshold: true
+                          yaxis:
+                            - id: spotpris
+                              opposite: false
+                              show: true
+                              decimals: 1
+                              min: 0
                               apex_config:
-                                chart:
-                                  height: 305
-                                  animations:
-                                    enabled: true
-                                    easing: easeinout
-                                    speed: 10
-                                    animateGradually:
-                                      enabled: true
-                                      delay: 150
-                                legend:
-                                  show: true
-                                  floating: false
-                                  offsetY: 5
-                                  position: bottom
-                                  fontSize: 10px
-                                tooltip:
+                                title:
+                                  text: Elpris (SEK/kWh)
+                            - id: solar_power
+                              opposite: true
+                              show: true
+                              apex_config:
+                                title:
+                                  text: Solel (kWh)
+                            - id: charge
+                              opposite: true
+                              show: false
+                              max: 1
+                          apex_config:
+                            chart:
+                              height: 305
+                              animations:
+                                enabled: true
+                                easing: easeinout
+                                speed: 10
+                                animateGradually:
                                   enabled: true
-                                xaxis:
-                                  labels:
-                                    show: true
-                                    rotate: 0
-                                    rotateAlways: true
-                                    logarithmic: false
-                                    datetimeUTC: false
-                                stroke:
-                                  width: 1
-                                plotOptions:
-                                  candlestick:
-                                    colors:
-                                      upward: '#00B746'
-                                      downward: '#EF403C'
-                                    wick:
-                                      useFillColor: true
-                              all_series_config:
-                                show:
-                                  legend_value: false
-                                  datalabels: false
-                                  in_brush: false
-                                float_precision: 3
-                                invert: false
-                                fill_raw: last
-                              now:
+                                  delay: 150
+                            legend:
+                              show: true
+                              floating: false
+                              offsetY: 5
+                              position: bottom
+                              fontSize: 10px
+                            tooltip:
+                              enabled: true
+                            xaxis:
+                              labels:
                                 show: true
-                                label: NU
-                                color: red
-                              series:
-                                - entity: sensor.sem_solar_forecast
-                                  yaxis_id: solar_power
-                                  data_generator: >
-                                    return
-                                    entity.attributes.sem.watt_hours_period.map((entry)
-                                    => {
-                                      const value = entry.values / 1000;
-                                      if (value <= 0) {
-                                        return [new Date(entry.date), null];
-                                      }
-                                      return [new Date(entry.date), value];
-                                    });
-                                  name: Solel
-                                  extend_to: false
-                                  type: area
-                                  color: orange
-                                  opacity: 0.7
-                                  stroke_width: 3
-                                  color_threshold:
-                                    - value: 0
-                                      color: '#fff9c4'
-                                    - value: 5
-                                      color: '#ffeb3b'
-                                    - value: 15
-                                      color: '#fbc02d'
-                                - entity: sensor.sem_nordpool_active
-                                  yaxis_id: spotpris
-                                  type: area
-                                  name: Idag
-                                  opacity: 0.7
-                                  color: grey
-                                  extend_to: false
-                                  data_generator: >
-                                    const data =
-                                    entity.attributes.raw_today.map((start,
-                                    index) => {
-                                      return [new Date(start["start"]).getTime(), start["value"]];
-                                    });
+                                rotate: 0
+                                rotateAlways: true
+                                logarithmic: false
+                                datetimeUTC: false
+                            stroke:
+                              width: 1
+                            plotOptions:
+                              candlestick:
+                                colors:
+                                  upward: '#00B746'
+                                  downward: '#EF403C'
+                                wick:
+                                  useFillColor: true
+                          all_series_config:
+                            show:
+                              legend_value: false
+                              datalabels: false
+                              in_brush: false
+                            float_precision: 3
+                            invert: false
+                            fill_raw: last
+                          now:
+                            show: true
+                            label: NU
+                            color: red
+                          series:
+                            - entity: sensor.sem_solar_forecast
+                              yaxis_id: solar_power
+                              data_generator: >
+                                return
+                                entity.attributes.sem.watt_hours_period.map((entry)
+                                => {
+                                  const value = entry.values / 1000;
+                                  if (value <= 0) {
+                                    return [new Date(entry.date), null];
+                                  }
+                                  return [new Date(entry.date), value];
+                                });
+                              name: Solel
+                              extend_to: false
+                              type: area
+                              color: orange
+                              opacity: 0.7
+                              stroke_width: 3
+                              color_threshold:
+                                - value: 0
+                                  color: '#fff9c4'
+                                - value: 5
+                                  color: '#ffeb3b'
+                                - value: 15
+                                  color: '#fbc02d'
+                            - entity: sensor.sem_nordpool_active
+                              yaxis_id: spotpris
+                              type: area
+                              name: Idag
+                              opacity: 0.7
+                              color: grey
+                              extend_to: false
+                              data_generator: >
+                                const data =
+                                entity.attributes.raw_today.map((start, index)
+                                => {
+                                  return [new Date(start["start"]).getTime(), start["value"]];
+                                });
 
-                                    const last =
-                                    entity.attributes.raw_today.slice(-1)[0];
+                                const last =
+                                entity.attributes.raw_today.slice(-1)[0];
 
-                                    const lastTime = new
-                                    Date(last["start"]).getTime();
+                                const lastTime = new
+                                Date(last["start"]).getTime();
 
-                                    data.push([lastTime + 3600000,
-                                    last["value"]]); // 
+                                data.push([lastTime + 3600000, last["value"]]);
+                                // 
 
-                                    return data;
-                                  color_threshold:
-                                    - value: -1
-                                      color: 1E90FF
-                                    - value: 0.5
-                                      color: 008000
-                                    - value: 1
-                                      color: DAA520
-                                    - value: 2
-                                      color: FF0000
-                                  show:
-                                    legend_value: false
-                                    datalabels: false
-                                    extremas: true
-                                    in_brush: false
-                                    in_legend: false
-                                - entity: sensor.sem_nordpool_active
-                                  yaxis_id: spotpris
-                                  name: Imorgon
-                                  type: area
-                                  opacity: 0.7
-                                  color: grey
-                                  data_generator: >
-                                    const data =
-                                    entity.attributes.raw_tomorrow.map((start,
-                                    index) => {
-                                      return [new Date(start["start"]).getTime(), start["value"]];
-                                    });
+                                return data;
+                              color_threshold:
+                                - value: -1
+                                  color: 1E90FF
+                                - value: 0.5
+                                  color: 008000
+                                - value: 1
+                                  color: DAA520
+                                - value: 2
+                                  color: FF0000
+                              show:
+                                legend_value: false
+                                datalabels: false
+                                extremas: true
+                                in_brush: false
+                                in_legend: false
+                            - entity: sensor.sem_nordpool_active
+                              yaxis_id: spotpris
+                              name: Imorgon
+                              type: area
+                              opacity: 0.7
+                              color: grey
+                              data_generator: >
+                                const data =
+                                entity.attributes.raw_tomorrow.map((start,
+                                index) => {
+                                  return [new Date(start["start"]).getTime(), start["value"]];
+                                });
 
-                                    const last =
-                                    entity.attributes.raw_tomorrow.slice(-1)[0];
-                                    const lastTime = new
-                                    Date(last["start"]).getTime();
+                                const last =
+                                entity.attributes.raw_tomorrow.slice(-1)[0];
+                                const lastTime = new
+                                Date(last["start"]).getTime();
 
-                                    data.push([lastTime + 3600000,
-                                    last["value"]]);
+                                data.push([lastTime + 3600000, last["value"]]);
 
-                                    return data;
-                                  color_threshold:
-                                    - value: -1
-                                      color: 1E90FF
-                                    - value: 0.5
-                                      color: 008000
-                                    - value: 1
-                                      color: DAA520
-                                    - value: 2
-                                      color: FF0000
-                                  show:
-                                    legend_value: false
-                                    datalabels: false
-                                    extremas: true
-                                    in_brush: false
-                                    in_legend: false
-                                - entity: sensor.sem_ev_charge_window_apex
-                                  extend_to: false
-                                  yaxis_id: charge
-                                  name: Laddningsfönster
-                                  opacity: 0.7
-                                  color: '#00406c'
-                                  type: area
-                                  data_generator: >
-                                    const data = [];
+                                return data;
+                              color_threshold:
+                                - value: -1
+                                  color: 1E90FF
+                                - value: 0.5
+                                  color: 008000
+                                - value: 1
+                                  color: DAA520
+                                - value: 2
+                                  color: FF0000
+                              show:
+                                legend_value: false
+                                datalabels: false
+                                extremas: true
+                                in_brush: false
+                                in_legend: false
+                            - entity: sensor.sem_ev_charge_window_apex
+                              extend_to: false
+                              yaxis_id: charge
+                              name: Laddningsfönster
+                              opacity: 0.7
+                              color: '#00406c'
+                              type: area
+                              data_generator: |
+                                const data = [];
+                                const sensorData = entity.state.split(' - ');
+                                function parseLocalTime(str) {
+                                  const parts = str.split(/[- :T]/).map(Number);
+                                  const date = new Date(parts[0], parts[1] - 1, parts[2], parts[3], parts[4]);
+                                  return date.getTime();
+                                }
+                                const startTime = parseLocalTime(sensorData[0]);
+                                const endTime = parseLocalTime(sensorData[1]);
+                                data.push([startTime, 0]);
+                                data.push([startTime, 0.2]);
+                                data.push([endTime, 0.2]);
+                                data.push([endTime, 0]);
+                                return data;
+                              show:
+                                legend_value: false
+                                datalabels: false
+                                extremas: false
+                                in_brush: false
+                                in_legend: true
+                            - entity: sensor.sem_battery_charge_window_cheapest_1a_active
+                              yaxis_id: charge
+                              name: Batteriladdning
+                              opacity: 0.7
+                              color: lime
+                              type: area
+                              data_generator: |
+                                const data = [];
+                                const sensorData = entity.state.split(' - ');
+                                function parseLocalTime(str) {
+                                  const parts = str.split(/[- :T]/).map(Number);
+                                  const date = new Date(parts[0], parts[1] - 1, parts[2], parts[3], parts[4]);
+                                  return date.getTime();
+                                }
+                                const startTime = parseLocalTime(sensorData[0]);
+                                const endTime = parseLocalTime(sensorData[1]);
+                                data.push([startTime, 0.1]);
+                                data.push([startTime, 0.1]);
+                                data.push([endTime, 0.1]);
+                                data.push([endTime, 0]);
+                                return data;
+                              show:
+                                legend_value: false
+                                datalabels: false
+                                extremas: false
+                                in_brush: false
+                                in_legend: true
+                            - entity: sensor.sem_battery_charge_window_cheapest_2_active
+                              yaxis_id: charge
+                              name: Batteri
+                              opacity: 0.7
+                              color: lime
+                              type: area
+                              data_generator: |
+                                const data = [];
+                                const sensorData = entity.state.split(' - ');
+                                function parseLocalTime(str) {
+                                  const parts = str.split(/[- :T]/).map(Number);
+                                  const date = new Date(parts[0], parts[1] - 1, parts[2], parts[3], parts[4]);
+                                  return date.getTime();
+                                }
+                                const startTime = parseLocalTime(sensorData[0]);
+                                const endTime = parseLocalTime(sensorData[1]);
+                                data.push([startTime, 0.1]);
+                                data.push([startTime, 0.1]);
+                                data.push([endTime, 0.1]);
+                                data.push([endTime, 0]);
+                                return data;
+                              show:
+                                legend_value: false
+                                datalabels: false
+                                extremas: false
+                                in_brush: false
+                                in_legend: false
+                  - type: conditional
+                    conditions:
+                      - condition: state
+                        entity_id: input_boolean.sem_smart_charge_ev
+                        state:
+                          - 'on'
+                    card:
+                      type: custom:vertical-stack-in-card
+                      cards:
+                        - type: heading
+                          icon: mdi:clock
+                          heading: Nästa laddning
+                          heading_style: subtitle
+                        - type: markdown
+                          content: >
 
-                                    const sensorData = entity.state.split(' -
-                                    ');
+                            {% set times =
+                            states('sensor.sem_ev_charge_window_apex').split(' -
+                            ') %}
 
-                                    function parseLocalTime(str) {
-                                      const parts = str.split(/[- :T]/).map(Number);
-                                      const date = new Date(parts[0], parts[1] - 1, parts[2], parts[3], parts[4]);
-                                      return date.getTime();
-                                    }
 
-                                    const startTime =
-                                    parseLocalTime(sensorData[0]);
+                            {% if times | length == 2 %}
 
-                                    const endTime =
-                                    parseLocalTime(sensorData[1]);
+                              {% set start = as_local(as_datetime(times[0], none)) if as_datetime(times[0], none) else none %}
+                              {% set end = as_local(as_datetime(times[1], none)) if as_datetime(times[1], none) else none %}
 
-                                    data.push([startTime, 0]);
+                              {% if start is none or end is none %}
+                                ⚠️ Kunde inte tolka laddfönstrets tider.
+                              {% elif end < now() %}
+                                ⚠️ Anslut laddkabeln till bilen för att hitta ett nytt laddfönster.
+                              {% else %}
+                                📅 {{ start.strftime('%Y-%m-%d') }}
+                                ⏰ {{ start.strftime('%H:%M') }}–{{ end.strftime('%H:%M') }}
+                              {% endif %}
 
-                                    data.push([startTime, 0.2]);
+                            {% else %}
 
-                                    data.push([endTime, 0.2]);
+                              ⚠️ Ingen laddtid hittades. Kontrollera att laddkabeln är ansluten till bilen. Om kabeln är ansluten kan du söka efter en ny laddtid under inställningar.
 
-                                    data.push([endTime, 0]);
-
-                                    return data;
-                                  show:
-                                    legend_value: false
-                                    datalabels: false
-                                    extremas: false
-                                    in_brush: false
-                                    in_legend: true
-                            - type: custom:vertical-stack-in-card
-                              cards: []
+                            {% endif %}
+                  - type: conditional
+                    conditions:
+                      - condition: state
+                        entity: input_boolean.sem_smart_charge_ev
+                        state: 'on'
+                    card:
+                      type: custom:vertical-stack-in-card
+                      cards:
                         - type: custom:vertical-stack-in-card
                           cards:
                             - type: heading
@@ -4647,7 +4760,7 @@ views:
 
                                 {% elif charger_1_status ==
                                 charger_1_disconnected %}
-                                  🔴 Laddkabeln är inte ansluten. Anslut för att hitta laddfönster.
+                                  🔴 Laddkabeln är inte ansluten.
 
                                 {% elif charger_1_status == charger_1_finished
                                 %}
@@ -4725,82 +4838,74 @@ views:
                                           above: 1
                                           entity: sensor.sem_ev_sensor_power_1
                                       card:
-                                        type: tile
-                                        entity: input_button.sem_ev_charge_stop_1
-                                        icon: mdi:stop-circle
-                                        color: red
-                                        hide_state: true
-                                        vertical: false
-                                        tap_action:
-                                          action: toggle
-                                          confirmation:
-                                            text: Vill du avsluta laddningen?
-                                        icon_tap_action:
-                                          action: toggle
-                                          confirmation:
-                                            text: Vill du avsluta laddningen?
+                                        type: custom:vertical-stack-in-card
+                                        cards:
+                                          - type: tile
+                                            entity: input_button.sem_ev_charge_stop_1
+                                            icon: mdi:stop-circle
+                                            color: red
+                                            hide_state: true
+                                            vertical: false
+                                            tap_action:
+                                              action: toggle
+                                              confirmation:
+                                                text: Vill du avsluta laddningen?
+                                            icon_tap_action:
+                                              action: toggle
+                                              confirmation:
+                                                text: Vill du avsluta laddningen?
                                     - type: conditional
                                       conditions:
                                         - condition: numeric_state
+                                          entity_id: sensor.sem_ev_sensor_power_2
+                                          below: 0
                                           above: 1
-                                          entity: sensor.sem_ev_sensor_power_2
                                       card:
-                                        type: tile
-                                        entity: input_button.sem_ev_charge_stop_2
-                                        icon: mdi:stop-circle
-                                        color: red
-                                        hide_state: true
-                                        vertical: false
-                                        tap_action:
-                                          action: toggle
-                                          confirmation:
-                                            text: Vill du avsluta laddningen?
-                                        icon_tap_action:
-                                          action: toggle
-                                          confirmation:
-                                            text: Vill du avsluta laddningen?
+                                        type: custom:vertical-stack-in-card
+                                        cards:
+                                          - type: tile
+                                            entity: input_button.sem_ev_charge_stop_2
+                                            icon: mdi:stop-circle
+                                            color: red
+                                            hide_state: true
+                                            vertical: false
+                                            tap_action:
+                                              action: toggle
+                                              confirmation:
+                                                text: Vill du avsluta laddningen?
+                                            icon_tap_action:
+                                              action: toggle
+                                              confirmation:
+                                                text: Vill du avsluta laddningen?
                                   columns: 2
-                                - type: markdown
-                                  content: >-
-                                    Beroende på vilken laddbox du använder kan
-                                    det ta olika lång tid innan systemet får
-                                    bekräftelse på att laddningen har stoppats.
-                                    Stoppfunktionen fungerar som den ska, men
-                                    det kan dröja en liten stund innan systemet
-                                    registrerar att laddningen har avslutats.
-                        - type: custom:vertical-stack-in-card
-                          cards:
-                            - type: heading
-                              icon: mdi:clock
-                              heading: Nästa laddning
-                              heading_style: subtitle
-                            - type: markdown
-                              content: >
+                            - type: conditional
+                              conditions:
+                                - condition: or
+                                  conditions:
+                                    - condition: numeric_state
+                                      entity_id: sensor.sem_ev_sensor_power_1
+                                      above: 1
+                                    - condition: numeric_state
+                                      entity_id: sensor.sem_ev_sensor_power_2
+                                      above: 1
+                              card:
+                                type: markdown
+                                content: >-
+                                  ℹ️ Information
 
-                                {% set times =
-                                states('sensor.sem_ev_charge_window_apex').split('
-                                - ') %}
-
-
-                                {% if times | length == 2 %}
-
-                                  {% set start = as_local(as_datetime(times[0], none)) if as_datetime(times[0], none) else none %}
-                                  {% set end = as_local(as_datetime(times[1], none)) if as_datetime(times[1], none) else none %}
-
-                                  {% if start is none or end is none %}
-                                    ⚠️ Kunde inte tolka laddfönstrets tider.
-                                  {% elif end < now() %}
-                                    ⚠️ Laddfönstret har passerat. Anslut laddkabeln till bilen för att hitta ett nytt laddfönster.
-                                  {% else %}
-                                    📅 {{ start.strftime('%Y-%m-%d') }}
-                                    ⏰ {{ start.strftime('%H:%M') }}–{{ end.strftime('%H:%M') }}
-                                  {% endif %}
-
-                                {% else %}
-
-                                  ⚠️ Ingen laddtid hittades. Kontrollera att laddkabeln är ansluten till bilen. Om kabeln är ansluten kan du söka efter en ny laddtid under inställningar.
-
-                                {% endif %}
+                                  Stoppfunktionen kan dröja en liten stund innan
+                                  systemet registrerar att laddningen har
+                                  avslutats.
+                                text_only: true
+                  - type: conditional
+                    conditions:
+                      - condition: state
+                        entity_id: input_boolean.sem_smart_charge_ev
+                        state:
+                          - 'on'
+                    card:
+                      type: custom:vertical-stack-in-card
+                      cards:
                         - type: custom:vertical-stack-in-card
                           cards:
                             - type: custom:bubble-card
@@ -5089,8 +5194,8 @@ views:
                               och även starta laddningen direkt.
 
 
-                              Klicka på **Balans** för att justera vad systemet
-                              ska priotera vid laddning. 
+                              Klicka på **Balans** för att justera HUR systemet
+                              ska priotera. 
 
                   - type: conditional
                     conditions:
@@ -5126,6 +5231,16 @@ views:
                                       - entity: sensor.car_battery_level
                                         icon: mdi:car-electric
                                         name: Batterinivå Elbil
+                  - type: conditional
+                    conditions:
+                      - condition: state
+                        entity: input_boolean.sem_smart_charge_ev
+                        state: 'off'
+                    card:
+                      type: custom:vertical-stack-in-card
+                      cards:
+                        - type: custom:vertical-stack-in-card
+                          cards:
                             - type: conditional
                               conditions:
                                 - condition: state
@@ -5183,10 +5298,13 @@ views:
                                       anger. Därefter delar elbilen och
                                       batteriet på tillgänglig effekt. 
                             - type: markdown
-                              content: >-
-                                Slå på **Smart laddning** i systemets
-                                inställningar för att aktivera smart styrning av
-                                din laddbox. 
+                              content: >
+                                ℹ️**Ladda elbilbilen smart?**
+
+                                Under Mitt system → Konfiguration kan du
+                                aktivera **smartladdning av elbilen**. Då kan
+                                systemet automatiskt styra laddningen till de
+                                timmar då elpriset är som lägst.
             close_action:
               action: perform-action
               perform_action: input_boolean.turn_off
@@ -5637,11 +5755,11 @@ views:
                 heading_style: title
               - type: picture
                 image:
-                  media_content_id: media-source://image_upload/c9a4131e680bd3c4776c4b89289935eb
+                  media_content_id: media-source://image_upload/55d5c370bd4c069ea89199322f57609e
                   media_content_type: image/png
                   metadata:
-                    title: b6985360-eb4d-4bd2-9774-d019db030456.png
-                    thumbnail: /api/image/serve/c9a4131e680bd3c4776c4b89289935eb/256x256
+                    title: logo.png
+                    thumbnail: /api/image/serve/55d5c370bd4c069ea89199322f57609e/256x256
                     media_class: image
                     navigateIds:
                       - {}
@@ -5676,10 +5794,6 @@ views:
                       energiberäkningarna ska stå i relation till 
                       verkligheten.   
                     text_only: true
-              - type: heading
-                icon: mdi:face-agent
-                heading_style: title
-                heading: Support
               - type: custom:vertical-stack-in-card
                 cards:
                   - type: heading
@@ -6213,7 +6327,7 @@ views:
                       driftstörningar i tjänsten.
 
 
-                      💤 **Viloläge vid lågt elpris**
+                      💤 **Viloläge (Lågt elpris)**
 
 
                       När elpriset är lågt går systemet in i viloläge. Det
@@ -6223,7 +6337,7 @@ views:
                       lagrad energi.
 
 
-                      📉 **Viloläge inför pristopp**
+                      📉 **Viloläge**
 
 
                       Inför perioder med höga elpriser (se pristoppar i grafen
@@ -6270,11 +6384,6 @@ views:
                       Detta görs både för att minska slitage och eftersom det
                       inte är ekonomiskt att flytta energi från ett batteri till
                       ett annat.
-              - type: entities
-                entities:
-                  - entity: input_boolean.sem_more_info_system
-                    name: Mer information (BORTTAGEN)
-                    icon: mdi:information
           - type: custom:bubble-card
             card_type: pop-up
             hash: '#savings'
@@ -7140,15 +7249,25 @@ views:
                                      LADDA
                                      ------------------------------------------------------- #}
 
-                                  {% if override == 'Ladda' %}
+                                {% if override == 'Ladda' %}
 
-                                    {% set charge_needed =
-                                      (pre_peak if pre_ok else 0) +
-                                      (peak if peak_ok else 0) +
-                                      (post_peak if post_ok else 0) +
-                                      extra
-                                    %}
-                                 
+                                  {% set requested_charge =
+                                    (pre_peak if pre_ok else 0) +
+                                    (peak if peak_ok else 0) +
+                                    (post_peak if post_ok else 0) +
+                                    extra
+                                  %}
+
+                                  {% set remaining_capacity = [
+                                    usable_capacity - battery_capacity,
+                                    0
+                                  ] | max %}
+
+                                  {% set charge_needed = [
+                                    requested_charge,
+                                    remaining_capacity
+                                  ] | min %}
+
                                 ➕ Energi/laddningsbehov: {{
                                   (
                                     (pre_peak if pre_ok else 0) +
@@ -7720,7 +7839,7 @@ views:
                               features_position: inline
               - type: heading
                 icon: mdi:transmission-tower-export
-                heading: Export
+                heading: Exportfönster
                 heading_style: subtitle
               - type: custom:vertical-stack-in-card
                 cards:
@@ -8427,25 +8546,27 @@ views:
                       {% set end = end_2 %}
                     {% endif %}
 
-                    🔋 **Prioriterad batteridrift: {{ start.strftime('%H:%M') }} - {{ end.strftime('%H:%M') }}**
+                    🔋 **Planerad batteridrift: {{ start.strftime('%H:%M') }} - {{ end.strftime('%H:%M') }}**
 
                     Systemet arbetar alltid för att spara batteriet till periodens pristoppar.
 
                   {% elif valid_1 %}
 
-                    🔋 **Prioriterad: {{ start_1.strftime('%H:%M') }} - {{ end_1.strftime('%H:%M') }}**
+                    🔋 **Planerad batteridrift: {{ start_1.strftime('%H:%M') }} - {{ end_1.strftime('%H:%M') }}**
 
                     Systemet analyserar regelbundet dina energimönster för att spara batteriet till periodens pristoppar. 
 
                   {% elif valid_2 %}
 
-                    🔋 **Prioterad batteridrift: {{ start_2.strftime('%H:%M') }} - {{ end_2.strftime('%H:%M') }}**
+                    🔋 **Planerad batteridrift: {{ start_2.strftime('%H:%M') }} - {{ end_2.strftime('%H:%M') }}**
 
                     Systemet arbetar alltid för att spara batteriet till periodens pristoppar.
 
                   {% else %}
 
-                    🔋 **Prioterad batteridrift: Ingen framtida batterianvändning planerad.**
+                    🔋 **Planerad batteridrift**
+                    
+                    Ingen framtida batterianvändning planerad.
 
                   {% endif %}
               - type: markdown
@@ -8519,6 +8640,7 @@ views:
 
                   {% else %}
                    💤 **Nästa viloläge (lågt pris): Inget planerat**
+                    
                     Systemet planerar inget viloläge för batteriet.
                   {% endif %}
             close_action:
@@ -9249,57 +9371,6 @@ views:
                           name: Välj graf
             card_layout: large
             rows: 0.938
-          - type: custom:bubble-card
-            card_type: pop-up
-            hash: '#new_version'
-            show_header: false
-            background_update: false
-            width_desktop: 600px
-            close_action:
-              navigation_path: '#settings'
-            button_type: name
-            sub_button:
-              main: []
-              bottom: []
-            cards:
-              - type: markdown
-                content: >
-                  # 🎉 Systemet har uppdaterats!
-
-
-                  En ny version av **Smart Energistyrning** har installerats.
-
-
-                  Ta del av de senaste förbättringarna och nyheterna i systemet.
-
-                  📖 [Läs mer om den senaste versionen och se alla
-                  ändringar](https://github.com/Henrik1986/sem-energy-manager/releases)
-
-
-                  <ha-alert alert-type="info">
-                    Uppdateringen är klar och systemet är redo att användas.
-                  </ha-alert>
-              - show_name: true
-                show_icon: true
-                type: button
-                name: OK, jag har sett detta
-                icon: mdi:check-circle
-                tap_action:
-                  action: perform-action
-                  perform_action: input_boolean.turn_off
-                  target:
-                    entity_id: input_boolean.sem_update_notification
-                icon_height: 30px
-                color: green
-                grid_options:
-                  columns: full
-                  rows: 2
-                entity: input_boolean.sem_update_notification
-                show_state: false
-            trigger:
-              - condition: state
-                entity: input_boolean.sem_update_notification
-                state: 'on'
     badges:
       - type: entity
         show_name: true
@@ -9426,7 +9497,7 @@ views:
         show_state: true
         show_icon: true
         entity: input_boolean.sem_battery_save
-        name: Vänteläge
+        name: Viloläge
         icon: mdi:sleep
         tap_action:
           action: none
