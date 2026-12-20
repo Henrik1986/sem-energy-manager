@@ -9498,7 +9498,7 @@ template:
 
 
 
-  - triggers:
+  - trigger:
       # Första beräkningen när nattladdningen är klar
       - trigger: state
         entity_id: input_boolean.sem_interval_2
@@ -10046,7 +10046,7 @@ template:
               0
             {% endif %}
 
-  - triggers:
+  - trigger:
       # Första beräkningen när laddningen är klar
       - trigger: state
         entity_id: input_boolean.sem_interval_1a
