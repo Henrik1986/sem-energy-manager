@@ -7,12 +7,21 @@ automation:
       - trigger: time
         at: "14:30:00"
       - trigger: time
-        at: "00:00:00"
+        at: "00:10:00"
+      - trigger: state
+        entity_id: sensor.sem_nordpool_active
+        to: "unknown"
+        for:
+          minutes: 2
+      - trigger: state
+        entity_id: sensor.sem_nordpool_active
+        to: "unavailable"
+        for:
+          minutes: 2
     actions:
       - action: homeassistant.reload_config_entry
         data:
           entry_id: "{{ states('input_text.sem_nordpool_entry_inofficial') }}"
-
 ################################################################################
 
   - alias: SEM - Uppdatera installationsvärden
@@ -910,7 +919,7 @@ automation:
             false
           {% endif %}
       - trigger: time_pattern
-        minutes: "/15"
+        minutes: "/5"
     condition:
       - condition: state
         entity_id: input_boolean.sem_ev_charging_protection_enabled
@@ -1417,16 +1426,19 @@ automation:
         state: "off"
     actions:
       - choose:
-          # AKTIVERA BATTERISPARLÄGE UTANFÖR ANVÄNDNINGSINTERVALLET
+          # AKTIVERA VILOLÄGE UTANFÖR ANVÄNDNINGSINTERVALLET
           - conditions:
               - condition: template
                 value_template: >
                   {% set raw = states('sensor.sem_battery_use_interval_1') %}
-                  {% if ' - ' in raw %}
+
+                  {% if raw in ['unknown', 'unavailable', ''] %}
+                      true
+                  {% elif ' - ' in raw %}
                     {% set start = as_datetime(raw.split(' - ')[0]) %}
                     {% set end = as_datetime(raw.split(' - ')[1]) %}
                     {{ start is not none and end is not none
-                       and (now() < start or now() >= end) }}
+                        and (now() < start or now() >= end) }}
                   {% else %}
                     false
                   {% endif %}
@@ -1445,6 +1457,41 @@ automation:
               - action: input_boolean.turn_on
                 target:
                   entity_id: input_boolean.sem_battery_save
+          # AKTIVERA VILOLÄGE INOM ANVÄNDNINGSINTERVALLET VID OLÖST PRIS
+          - conditions:
+              - condition: template
+                value_template: >
+                  {% set raw = states('sensor.sem_battery_use_interval_1') %}
+                  {% if ' - ' in raw %}
+                    {% set start = as_datetime(raw.split(' - ')[0]) %}
+                    {% set end = as_datetime(raw.split(' - ')[1]) %}
+                    {{ start is not none and end is not none
+                       and now() >= start and now() < end }}
+                  {% else %}
+                    false
+                  {% endif %}
+              - condition: template
+                value_template: >
+                  {% set price = states('sensor.sem_nordpool_active') | float(0) %}
+                  {% set avg_price = states('sensor.sem_battery_avg_price') | float(0) %}
+                  {% set threshold = states('input_number.sem_charge_profit_threshold') | float(0) %}
+                  {{ price - avg_price <= threshold }}
+              - condition: state
+                entity_id: input_boolean.sem_battery_save
+                state: "off"
+              - condition: template
+                value_template: >
+                  {{ state_attr('sensor.sem_battery_charge_energy_1a_2', 'battery_capacity') | float(0) > 0 }}
+            sequence:
+              - action: number.set_value
+                target:
+                  entity_id: number.sem_energy_system_sem_maximum_discharging_power
+                data:
+                  value: 0
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.sem_battery_save
+
           # ÅTERSTÄLL NORMAL URLADDNING INOM ANVÄNDNINGSINTERVALLET
           - conditions:
               - condition: template
@@ -1458,6 +1505,12 @@ automation:
                   {% else %}
                     false
                   {% endif %}
+              - condition: template
+                value_template: >
+                  {% set price = states('sensor.sem_nordpool_active') | float(0) %}
+                  {% set avg_price = states('sensor.sem_battery_avg_price') | float(0) %}
+                  {% set threshold = states('input_number.sem_charge_profit_threshold') | float(0) %}
+                  {{ price - avg_price > threshold }}
               - condition: state
                 entity_id: input_boolean.sem_battery_save
                 state: "on"
@@ -1498,7 +1551,38 @@ automation:
         state: "off"
     actions:
       - choose:
-          # AKTIVERA BATTERISPARLÄGE UTANFÖR ANVÄNDNINGSINTERVALLET
+          # AKTIVERA VILOLÄGE UTANFÖR ANVÄNDNINGSINTERVALLET
+          - conditions:
+              - condition: template
+                value_template: >
+                  {% set raw = states('sensor.sem_battery_use_interval_2') %}
+
+                  {% if raw in ['unknown', 'unavailable', ''] %}
+                    true
+                  {% elif ' - ' in raw %}
+                    {% set start = as_datetime(raw.split(' - ')[0]) %}
+                    {% set end = as_datetime(raw.split(' - ')[1]) %}
+                    {{ start is not none and end is not none
+                       and (now() < start or now() >= end) }}
+                  {% else %}
+                    false
+                  {% endif %}
+              - condition: state
+                entity_id: input_boolean.sem_battery_save
+                state: "off"
+              - condition: template
+                value_template: >
+                  {{ state_attr('sensor.sem_battery_charge_energy_1a_2', 'battery_capacity') | float(0) > 0 }}
+            sequence:
+              - action: number.set_value
+                target:
+                  entity_id: number.sem_energy_system_sem_maximum_discharging_power
+                data:
+                  value: 0
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.sem_battery_save
+          # AKTIVERA VILOLÄGE INOM ANVÄNDNINGSINTERVALLET VID OLÖST PRIS
           - conditions:
               - condition: template
                 value_template: >
@@ -1507,10 +1591,16 @@ automation:
                     {% set start = as_datetime(raw.split(' - ')[0]) %}
                     {% set end = as_datetime(raw.split(' - ')[1]) %}
                     {{ start is not none and end is not none
-                       and (now() < start or now() >= end) }}
+                       and now() >= start and now() < end }}
                   {% else %}
                     false
                   {% endif %}
+              - condition: template
+                value_template: >
+                  {% set price = states('sensor.sem_nordpool_active') | float(0) %}
+                  {% set avg_price = states('sensor.sem_battery_avg_price') | float(0) %}
+                  {% set threshold = states('input_number.sem_charge_profit_threshold') | float(0) %}
+                  {{ price - avg_price <= threshold }}
               - condition: state
                 entity_id: input_boolean.sem_battery_save
                 state: "off"
@@ -1539,6 +1629,12 @@ automation:
                   {% else %}
                     false
                   {% endif %}
+              - condition: template
+                value_template: >
+                  {% set price = states('sensor.sem_nordpool_active') | float(0) %}
+                  {% set avg_price = states('sensor.sem_battery_avg_price') | float(0) %}
+                  {% set threshold = states('input_number.sem_charge_profit_threshold') | float(0) %}
+                  {{ price - avg_price > threshold }}
               - condition: state
                 entity_id: input_boolean.sem_battery_save
                 state: "on"
@@ -1594,12 +1690,162 @@ automation:
             - input_boolean.sem_fast_choice
             
 ################################################################################
+  - alias: SEM - Update battery grid window energy
+    mode: single
+    triggers:
+      - trigger: time_pattern
+        minutes: "14"
+        seconds: "50"
+      - trigger: time_pattern
+        minutes: "29"
+        seconds: "50"
+      - trigger: time_pattern
+        minutes: "44"
+        seconds: "50"
+      - trigger: time_pattern
+        minutes: "59"
+        seconds: "50"
+    actions:
+      # Beräkna fönster 1
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.sem_battery_grid_window_1_temp
+        data:
+          value: >
+            {% set w1 = states('input_number.sem_battery_grid_window_1_kwh') | float(0) %}
+            {% set w2 = states('input_number.sem_battery_grid_window_2_kwh') | float(0) %}
+            {% set d = states('sensor.sem_battery_discharge_quarter') | float(0) %}
+            {% set half = d / 2 %}
+            {% set extra = [0, half - w2] | max %}
+
+            {% if w1 > 0 and w2 > 0 %}
+              {{ [0, w1 - half - extra] | max | round(3) }}
+            {% elif w1 > 0 %}
+              {{ [0, w1 - d] | max | round(3) }}
+            {% else %}
+              0
+            {% endif %}
+      # Beräkna fönster 2
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.sem_battery_grid_window_2_temp
+        data:
+          value: >
+            {% set w1 = states('input_number.sem_battery_grid_window_1_kwh') | float(0) %}
+            {% set w2 = states('input_number.sem_battery_grid_window_2_kwh') | float(0) %}
+            {% set d = states('sensor.sem_battery_discharge_quarter') | float(0) %}
+            {% set half = d / 2 %}
+            {% set extra = [0, half - w1] | max %}
+
+            {% if w1 > 0 and w2 > 0 %}
+              {{ [0, w2 - half - extra] | max | round(3) }}
+            {% elif w2 > 0 %}
+              {{ [0, w2 - d] | max | round(3) }}
+            {% else %}
+              0
+            {% endif %}
+      # Uppdatera fönster 1
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.sem_battery_grid_window_1_kwh
+        data:
+          value: "{{ states('input_number.sem_battery_grid_window_1_temp') | float(0) }}"
+      # Uppdatera fönster 2
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.sem_battery_grid_window_2_kwh
+        data:
+          value: "{{ states('input_number.sem_battery_grid_window_2_temp') | float(0) }}" 
+
+################################################################################
+  - alias: SEM - Calibrate battery grid window energy
+    mode: single
+    triggers:
+      - trigger: time_pattern
+        minutes: "15"
+        seconds: "5"
+
+      - trigger: time_pattern
+        minutes: "30"
+        seconds: "5"
+
+      - trigger: time_pattern
+        minutes: "45"
+        seconds: "5"
+
+      - trigger: time_pattern
+        minutes: "0"
+        seconds: "5"
+
+    actions:
+      # Beräkna nytt värde för fönster 1
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.sem_battery_grid_window_1_temp
+        data:
+          value: >
+            {% set w1 = states('input_number.sem_battery_grid_window_1_kwh') | float(0) %}
+            {% set w2 = states('input_number.sem_battery_grid_window_2_kwh') | float(0) %}
+            {% set soc = states('sensor.sem_energy_system_sem_battery_soc') | float(0) %}
+            {% set capacity = state_attr('sensor.sem_battery_charge_energy_2_1b', 'usable_capacity') | float(0) %}
+            {% set total = w1 + w2 %}
+            {% set actual = capacity * soc / 100 %}
+            {% if total > actual and total > 0 %}
+              {{ (w1 * actual / total) | round(3) }}
+            {% else %}
+              {{ w1 | round(3) }}
+            {% endif %}
+
+      # Beräkna nytt värde för fönster 2
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.sem_battery_grid_window_2_temp
+        data:
+          value: >
+            {% set w1 = states('input_number.sem_battery_grid_window_1_kwh') | float(0) %}
+            {% set w2 = states('input_number.sem_battery_grid_window_2_kwh') | float(0) %}
+            {% set soc = states('sensor.sem_energy_system_sem_battery_soc') | float(0) %}
+            {% set capacity = state_attr('sensor.sem_battery_charge_energy_2_1b', 'usable_capacity') | float(0) %}
+            {% set total = w1 + w2 %}
+            {% set actual = capacity * soc / 100 %}
+            {% if total > actual and total > 0 %}
+              {{ (w2 * actual / total) | round(3) }}
+            {% else %}
+              {{ w2 | round(3) }}
+            {% endif %}
+
+      # Uppdatera fönster 1
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.sem_battery_grid_window_1_kwh
+        data:
+          value: >
+            {{ states('input_number.sem_battery_grid_window_1_temp') | float(0) }}
+
+      # Uppdatera fönster 2
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.sem_battery_grid_window_2_kwh
+        data:
+          value: >
+            {{ states('input_number.sem_battery_grid_window_2_temp') | float(0) }}
+
+################################################################################
   - alias: SEM - Update battery mix every 15 min
     mode: single
     triggers:
       - trigger: time_pattern
-        minutes: "/14"
-        seconds: "0"
+        minutes: "14"
+        seconds: "50"
+      - trigger: time_pattern
+        minutes: "29"
+        seconds: "50"
+      - trigger: time_pattern
+        minutes: "44"
+        seconds: "50"
+      - trigger: time_pattern
+        minutes: "59"
+        seconds: "50"
     actions:
       # --- SOLAR ---
       - action: input_number.set_value
@@ -1819,13 +2065,24 @@ automation:
       - trigger: time
         at: input_datetime.sem_battery_window_1a_stop
     actions:
-      - delay: "00:15:00"
+      - delay: "00:00:10"
       - action: input_number.set_value
         target:
           entity_id: input_number.grid_charge_stop_1a
         data:
           value: >
             {{ states('sensor.sem_battery_charge_from_grid_energy') | float(0) }}
+      - delay: "00:00:10"
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.sem_battery_grid_window_1_kwh
+        data:
+          value: >
+            {{ states('sensor.sem_charge_1a') | float(0) }}
+
+
+
+            
 
 ################################################################################
   - alias: SEM - Store start values window 2
@@ -1854,13 +2111,20 @@ automation:
       - trigger: time
         at: input_datetime.sem_battery_window_2_stop
     actions:
-      - delay: "00:15:00"
+      - delay: "00:00:10"
       - action: input_number.set_value
         target:
           entity_id: input_number.grid_charge_stop_2
         data:
           value: >
             {{ states('sensor.sem_battery_charge_from_grid_energy') | float(0) }}
+      - delay: "00:00:10"
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.sem_battery_grid_window_2_kwh
+        data:
+          value: >
+            {{ states('sensor.sem_charge_2') | float(0) }}
 
 
 

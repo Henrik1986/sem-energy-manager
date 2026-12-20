@@ -1,6 +1,6 @@
 rest_command:
   sem_send_user_info:
-    url: https://eoykr1nhqqhtmm5.m.pipedream.net
+    url: https://sem-applications.henrik-akerlund86.workers.dev/
     method: POST
     content_type: application/json
     payload: >

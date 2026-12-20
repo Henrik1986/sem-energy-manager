@@ -221,19 +221,6 @@ template:
         state: >
           {{ state_attr('sensor.sem_battery_charge_energy_1a_2', 'battery_capacity') | float(0) }}
 
-      # CHECK IF THE SYSTEM IS UP TO DATE
-      - name: "sem_update_status"
-        state: >
-          {% set local = states('sensor.sem_version') | replace('v.', '') | replace('v', '') %}
-          {% set remote = states('sensor.sem_github_latest_release') %}
-          {% if local in ['unknown','unavailable'] or remote in ['unknown','unavailable'] %}
-            ❔ Okänt
-          {% elif local == remote %}
-            ✅ Uppdaterat
-          {% else %}
-            🎉 Uppdatering tillgänglig
-          {% endif %}
-
       ### GRAFER ###
       # GRID EXPORT GRAPH
       - name: "sem_export_power_graph"
@@ -448,7 +435,6 @@ template:
             {{ states('input_text.sem_nordpool_sensor_inofficial') }}
           {%- endif -%}
 
-      #SHOWS ELECTRICPRICE FOR HACS OR OFFICIAL NORDPOOL
       - name: "sem_nordpool_active"
         unique_id: sem_nordpool_active
         unit_of_measurement: "SEK/kWh"
@@ -565,7 +551,7 @@ template:
           {% set ev = ev_1 + ev_2 %}
 
           {# === SOLPRODUKTION === #}
-          {% set solar = to_kw('sensor.sem_input_power_with_efficiency_loss_kW') | float(0) %}
+          {% set solar = to_kw('sensor.sem_input_power_with_efficiency_loss_kw') | float(0) %}
 
           {# === BATTERI === #}
           {% set batt = to_kw('sensor.sem_energy_system_sem_battery_power') | float(0) %}
@@ -1040,8 +1026,9 @@ template:
           {% set charged_kwh = end - start %}
           {{ charged_kwh | round(2) }}
 
-      # AVG PRICE FOR GRID ENERGY IN BATTERY
-      - name: "sem_battery_avg_price"
+      # OLD AVG PRICE FOR GRID ENERGY IN BATTERY - CLEAN UP LATER
+
+      - name: "sem_battery_avg_price_old"
         unit_of_measurement: "SEK/kWh"
         state: >
           {% set kwh_1_raw = states('sensor.sem_charge_1a') %}
@@ -1065,14 +1052,42 @@ template:
 
           {% set total_kwh = energy_1 + energy_2 %}
 
-          {# Beräkna viktat medelpris #}
+          {# Beräkna medelpris eller använd fallback #}
           {% if total_kwh > 0 %}
             {% set avg_price = (energy_1 * price_1 + energy_2 * price_2) / total_kwh %}
+
+          {% elif kwh_1 < 0 and kwh_2 == 0 and is_number(price_1_raw) %}
+            {% set avg_price = price_1 %}
+
+          {% elif kwh_2 < 0 and kwh_1 == 0 and is_number(price_2_raw) %}
+            {% set avg_price = price_2 %}
+
           {% else %}
             {% set avg_price = 0 %}
           {% endif %}
 
           {{ avg_price | round(3) }}
+
+      # AVG PRICE FOR GRID ENERGY IN BATTERY
+
+      - name: "sem_battery_avg_price"
+        unit_of_measurement: "SEK/kWh"
+        state: >
+          {% set kwh_1 = states('input_number.sem_battery_grid_window_1_kwh') | float(0) %}
+          {% set kwh_2 = states('input_number.sem_battery_grid_window_2_kwh') | float(0) %}
+
+          {% set price_1 = states('input_number.sem_battery_price_window_1') | float(0) %}
+          {% set price_2 = states('input_number.sem_battery_price_window_2') | float(0) %}
+
+          {% set total_kwh = kwh_1 + kwh_2 %}
+
+          {% if total_kwh > 0 %}
+            {{ ((kwh_1 * price_1 + kwh_2 * price_2) / total_kwh) | round(3) }}
+
+          {% else %}
+            {{ ((price_1 + price_2) / 2) | round(3) }}
+          {% endif %}
+
 
       # SAVING POWER BATTERY
       - name: "sem_savings_power_battery"
@@ -2835,7 +2850,7 @@ template:
 
           {% if override == 'Ladda' %}
 
-            {% set charge_needed =
+            {% set final_charge_needed =
               (pre_peak if pre_ok else 0) +
               (peak if peak_ok else 0) +
               (post_peak if post_ok else 0) +
@@ -2844,14 +2859,14 @@ template:
 
           {% elif override == 'Ladda fullt' %}
 
-            {% set charge_needed = [
+            {% set final_charge_needed = [
               usable_capacity - battery_capacity,
               0
             ] | max %}
 
           {% elif override == 'Ladda ej' %}
 
-            {% set charge_needed = 0 %}
+            {% set final_charge_needed = 0 %}
 
           {% else %}
 
@@ -2870,7 +2885,7 @@ template:
                 0
               ] | max %}
 
-              {% set charge_needed = [
+              {% set final_charge_needed = [
                 remaining_capacity - usable_solar_surplus,
                 0
               ] | max %}
@@ -2878,8 +2893,10 @@ template:
             {% else %}
 
               {# ORDINARY CHARGING LOGIC #}
+
               {% set profitable_extra = state_attr('sensor.sem_battery_charge_energy_1a_2', 'profitable_extra') | float(0) %}
               {% set day_price_extra = state_attr('sensor.sem_battery_charge_energy_1a_2', 'extra_charge_price_kwh') | float(0) %}
+              {% set morning_extra = state_attr('sensor.sem_battery_charge_energy_1a_2', 'morning_peak_kwh_required') | float(0) %}
 
               {% set normal_total =
                 (pre_peak if pre_ok else 0) +
@@ -2904,19 +2921,25 @@ template:
               ] | max %}
 
               {% set remaining_capacity = [
-              usable_capacity - battery_capacity,
-              0
-            ] | max %}
+                usable_capacity - battery_capacity,
+                0
+              ] | max %}
 
-            {% set combined_charge_needed =
-              after_battery + day_price_extra
-            %}
+              {# REMAINING MORNING PEAK NEED #}
 
-            {% set final_charge_needed = [
-              combined_charge_needed,
-              remaining_capacity
-            ] | min %}
+              {% set morning_remaining = [
+                morning_extra - after_battery,
+                0
+              ] | max %}
 
+              {% set combined_charge_needed =
+                after_battery + day_price_extra + morning_remaining
+              %}
+
+              {% set final_charge_needed = [
+                combined_charge_needed,
+                remaining_capacity
+              ] | min %}
             {% endif %}
 
           {% endif %}
@@ -4434,35 +4457,115 @@ template:
               or peak_profit == true
               or post_peak_profit == true
             }}
-          full_charge_recommended: >
-            {% set limit = states('input_number.sem_cheap_charge_price_limit') | float(0) %}
-            {% set tomorrow_valid = state_attr('sensor.sem_nordpool_active', 'tomorrow_valid') == true %}
-            {% set price_1 = state_attr('sensor.sem_battery_charge_energy_1a_2', 'avg_window') | float(none) %}
-            {% set price_2 = state_attr('sensor.sem_battery_charge_energy_2_1b', 'avg_window') | float(none) %}
-            {% set pre_ok = state_attr('sensor.sem_battery_charge_energy_1a_2', 'pre_peak_profit') %}
-            {% set peak_ok = state_attr('sensor.sem_battery_charge_energy_1a_2', 'peak_profit') %}
-            {% set post_ok = state_attr('sensor.sem_battery_charge_energy_1a_2', 'post_peak_profit') %}
-
-            {% set no_profitable_peak =
-              pre_ok is sameas false
-              and peak_ok is sameas false
-              and post_ok is sameas false
+          morning_peak_profit: >
+            {% set data =
+              (state_attr('sensor.sem_nordpool_active', 'raw_today') or []) +
+              (state_attr('sensor.sem_nordpool_active', 'raw_tomorrow') or [])
             %}
 
-            {% if price_1 is none or price_1 >= limit or not no_profitable_peak %}
+            {% set today = now().replace(hour=0, minute=0, second=0, microsecond=0) %}
+            {% set target_day = today if now() < today + timedelta(hours=14) else today + timedelta(days=1) %}
+
+            {% set interval_start = target_day + timedelta(hours=14) %}
+            {% set interval_end = target_day + timedelta(days=1) %}
+            {% set extend_quarters = 4 %}
+
+            {% set filtered = data
+              | selectattr('start', 'defined')
+              | selectattr('value', 'defined')
+              | selectattr('start', '>=', interval_start.isoformat())
+              | selectattr('start', '<', interval_end.isoformat())
+              | list
+            %}
+
+            {% set data_complete = filtered | length == 40 %}
+
+            {% set night_price = state_attr('sensor.sem_battery_charge_energy_1a_2', 'avg_window') %}
+            {% set threshold = states('input_number.sem_charge_profit_threshold') | float(0) %}
+
+            {% if not data_complete or not is_number(night_price) %}
               false
-            {% elif not tomorrow_valid %}
-              true
-            {% elif price_2 is none %}
-              true
             {% else %}
-              {{ price_1 <= price_2 }}
+
+              {% set values = filtered | map(attribute='value') | map('float') | list %}
+              {% set max_value = values | max %}
+              {% set peak_index = values.index(max_value) %}
+              {% set peak_dt = as_datetime(filtered[peak_index].start) %}
+
+              {% set ns_start = namespace(start_index=peak_index) %}
+
+              {% for i in range(peak_index, -1, -1) %}
+                {% if values[i] >= max_value * 0.90 %}
+                  {% set ns_start.start_index = i %}
+                {% else %}
+                  {% break %}
+                {% endif %}
+              {% endfor %}
+
+              {% set start_index = [ns_start.start_index - extend_quarters, 0] | max %}
+
+              {% set ns_end = namespace(end_index=peak_index) %}
+
+              {% for i in range(peak_index, values | length) %}
+                {% if values[i] >= max_value * 0.90 %}
+                  {% set ns_end.end_index = i %}
+                {% else %}
+                  {% break %}
+                {% endif %}
+              {% endfor %}
+
+              {% set end_index = [
+                ns_end.end_index + extend_quarters,
+                (filtered | length) - 1
+              ] | min %}
+
+              {% set start_dt = as_datetime(filtered[start_index].start) %}
+              {% set end_dt = as_datetime(filtered[end_index].start) + timedelta(minutes=15) %}
+
+              {% if 17 <= peak_dt.hour < 22 %}
+                {% set start_dt = peak_dt.replace(hour=17, minute=0, second=0, microsecond=0) %}
+              {% endif %}
+
+              {% if end_dt <= start_dt %}
+                {% set end_dt = start_dt + timedelta(hours=1) %}
+              {% endif %}
+
+              {% set peak_prices = filtered
+                | selectattr('start', '>=', start_dt.isoformat())
+                | selectattr('start', '<', end_dt.isoformat())
+                | list
+              %}
+
+              {% set peak_values = peak_prices | map(attribute='value') | map('float') | list %}
+
+              {% if peak_values | length == 0 %}
+                false
+              {% else %}
+                {% set avg_peak_price = peak_values | sum / (peak_values | length) %}
+                {{ (avg_peak_price - (night_price | float)) >= threshold }}
+              {% endif %}
+
+            {% endif %}
+          morning_peak_kwh_required: >
+            {% set is_profitable = state_attr(
+              'sensor.sem_battery_charge_energy_1a_2',
+              'morning_peak_profit'
+            ) in [true, 'true', 'True'] %}
+
+            {% if is_profitable %}
+              {% set peak = state_attr('sensor.sem_battery_charge_energy_2_1b', 'peak') | float(0) %}
+              {% set pre_peak = state_attr('sensor.sem_battery_charge_energy_2_1b', 'pre_peak') | float(0) %}
+              {% set post_peak = state_attr('sensor.sem_battery_charge_energy_2_1b', 'post_peak') | float(0) %}
+
+              {{ (peak + pre_peak + post_peak) | round(2) }}
+            {% else %}
+              0
             {% endif %}
           should_charge: >
             {% set override = states('input_select.sem_battery_charge_override_1a_2') %}
             {% set energy_needed = states('sensor.sem_battery_charge_energy_1a_2') | float(0) %}
             {% set is_profitable = state_attr('sensor.sem_battery_charge_energy_1a_2', 'battery_charge_profit') in [true, 'true', 'True'] %}
-            {% set full_charge_recommended = state_attr('sensor.sem_battery_charge_energy_1a_2', 'full_charge_recommended') in [true, 'true', 'True'] %}
+            {% set morning_peak_profit = state_attr('sensor.sem_battery_charge_energy_1a_2', 'morning_peak_profit') in [true, 'true', 'True'] %}
 
             {% if override == 'Ladda' %}
               true
@@ -4471,7 +4574,7 @@ template:
             {% elif override == 'Ladda ej' %}
               false
             {% else %}
-              {{ energy_needed > 0 and (full_charge_recommended or is_profitable) }}
+              {{ energy_needed > 0 and (morning_peak_profit or is_profitable) }}
             {% endif %}
 
       # SHOWS CHEAPEST CHARGING TIME IN APEX_CHART
@@ -4523,12 +4626,17 @@ template:
 
           {% if override == 'Ladda' %}
 
-            {% set final_charge_needed =
+            {% set requested_charge =
               (pre_peak if pre_ok else 0) +
               (peak if peak_ok else 0) +
               (post_peak if post_ok else 0) +
               extra
             %}
+
+            {% set final_charge_needed = [
+              requested_charge,
+              [usable_capacity - battery_capacity, 0] | max
+            ] | min %}
 
           {% elif override == 'Ladda fullt' %}
 
@@ -4579,8 +4687,25 @@ template:
               0
             ] | max %}
 
+            {% set afternoon_peak_energy = state_attr(
+              'sensor.sem_battery_charge_energy_2_1b',
+              'afternoon_peak_kwh_required'
+            ) | float(0) %}
+
+            {% set remaining_need = [
+              afternoon_peak_energy - after_battery,
+              0
+            ] | max %}
+
+            {% set afternoon_extra = [
+              remaining_need,
+              remaining_capacity - after_battery - night_price_extra
+            ] | min %}
+
+            {% set afternoon_extra = [afternoon_extra, 0] | max %}
+
             {% set combined_charge_needed =
-              after_battery + night_price_extra
+              after_battery + night_price_extra + afternoon_extra
             %}
 
             {% set final_charge_needed = [
@@ -6023,35 +6148,128 @@ template:
               or peak_profit == true
               or post_peak_profit == true
             }}
-          full_charge_recommended: >
-            {% set limit = states('input_number.sem_cheap_charge_price_limit') | float(0) %}
-            {% set tomorrow_valid = state_attr('sensor.sem_nordpool_active', 'tomorrow_valid') == true %}
-            {% set price_1 = state_attr('sensor.sem_battery_charge_energy_1a_2', 'avg_window') | float(none) %}
-            {% set price_2 = state_attr('sensor.sem_battery_charge_energy_2_1b', 'avg_window') | float(none) %}
-            {% set pre_ok = state_attr('sensor.sem_battery_charge_energy_2_1b', 'pre_peak_profit') %}
-            {% set peak_ok = state_attr('sensor.sem_battery_charge_energy_2_1b', 'peak_profit') %}
-            {% set post_ok = state_attr('sensor.sem_battery_charge_energy_2_1b', 'post_peak_profit') %}
-
-            {% set no_profitable_peak =
-              pre_ok is sameas false
-              and peak_ok is sameas false
-              and post_ok is sameas false
+          afternoon_peak_profit: >
+            {% set data =
+              (state_attr('sensor.sem_nordpool_active', 'raw_today') or []) +
+              (state_attr('sensor.sem_nordpool_active', 'raw_tomorrow') or [])
             %}
 
-            {% if price_2 is none or price_2 >= limit or not no_profitable_peak %}
+            {% set today = now().replace(hour=0, minute=0, second=0, microsecond=0) %}
+            {% set target_day = today if now() < today + timedelta(hours=14) else today + timedelta(days=1) %}
+
+            {% set interval_start = target_day + timedelta(hours=14) %}
+            {% set interval_end = target_day + timedelta(days=1) %}
+            {% set extend_quarters = 4 %}
+
+            {% set filtered = data
+              | selectattr('start', 'defined')
+              | selectattr('value', 'defined')
+              | selectattr('start', '>=', interval_start.isoformat())
+              | selectattr('start', '<', interval_end.isoformat())
+              | list
+            %}
+
+            {% set data_complete = filtered | length == 40 %}
+
+            {% set night_price = state_attr('sensor.sem_battery_charge_energy_2_1b', 'avg_window') %}
+            {% set threshold = states('input_number.sem_charge_profit_threshold') | float(0) %}
+
+            {% if not data_complete or not is_number(night_price) %}
               false
-            {% elif not tomorrow_valid %}
-              false
-            {% elif price_1 is none %}
-              true
             {% else %}
-              {{ price_2 < price_1 }}
+
+              {% set values = filtered | map(attribute='value') | map('float') | list %}
+              {% set max_value = values | max %}
+              {% set peak_index = values.index(max_value) %}
+              {% set peak_dt = as_datetime(filtered[peak_index].start) %}
+
+              {% set ns_start = namespace(start_index=peak_index) %}
+
+              {% for i in range(peak_index, -1, -1) %}
+                {% if values[i] >= max_value * 0.90 %}
+                  {% set ns_start.start_index = i %}
+                {% else %}
+                  {% break %}
+                {% endif %}
+              {% endfor %}
+
+              {% set start_index = [ns_start.start_index - extend_quarters, 0] | max %}
+
+              {% set ns_end = namespace(end_index=peak_index) %}
+
+              {% for i in range(peak_index, values | length) %}
+                {% if values[i] >= max_value * 0.90 %}
+                  {% set ns_end.end_index = i %}
+                {% else %}
+                  {% break %}
+                {% endif %}
+              {% endfor %}
+
+              {% set end_index = [
+                ns_end.end_index + extend_quarters,
+                (filtered | length) - 1
+              ] | min %}
+
+              {% set start_dt = as_datetime(filtered[start_index].start) %}
+              {% set end_dt = as_datetime(filtered[end_index].start) + timedelta(minutes=15) %}
+
+              {% if 17 <= peak_dt.hour < 22 %}
+                {% set start_dt = peak_dt.replace(hour=17, minute=0, second=0, microsecond=0) %}
+              {% endif %}
+
+              {% if end_dt <= start_dt %}
+                {% set end_dt = start_dt + timedelta(hours=1) %}
+              {% endif %}
+
+              {% set peak_prices = filtered
+                | selectattr('start', '>=', start_dt.isoformat())
+                | selectattr('start', '<', end_dt.isoformat())
+                | list
+              %}
+
+              {% set peak_values = peak_prices | map(attribute='value') | map('float') | list %}
+
+              {% if peak_values | length == 0 %}
+                false
+              {% else %}
+                {% set avg_peak_price = peak_values | sum / (peak_values | length) %}
+                {{ (avg_peak_price - (night_price | float)) >= threshold }}
+              {% endif %}
+
             {% endif %}
+          afternoon_peak_kwh_required: >
+            {% set is_profitable = state_attr(
+              'sensor.sem_battery_charge_energy_2_1b',
+              'afternoon_peak_profit'
+            ) in [true, 'true', 'True'] %}
+
+            {% if is_profitable %}
+              {% set peak = state_attr('sensor.sem_battery_charge_energy_1a_2', 'peak') | float(0) %}
+              {% set pre_peak = state_attr('sensor.sem_battery_charge_energy_1a_2', 'pre_peak') | float(0) %}
+              {% set post_peak = state_attr('sensor.sem_battery_charge_energy_1a_2', 'post_peak') | float(0) %}
+
+              {{ (peak + pre_peak + post_peak) | round(2) }}
+            {% else %}
+              0
+            {% endif %}
+          afternoon_debug: >
+            {% set peak = state_attr('sensor.sem_battery_charge_energy_1a_2', 'peak') | float(0) %}
+            {% set pre_peak = state_attr('sensor.sem_battery_charge_energy_1a_2', 'pre_peak') | float(0) %}
+            {% set post_peak = state_attr('sensor.sem_battery_charge_energy_1a_2', 'post_peak') | float(0) %}
+            {% set planned_charge = states('sensor.sem_battery_charge_energy_2_1b') | float(0) %}
+            {% set battery_capacity = state_attr('sensor.sem_battery_charge_energy_2_1b', 'usable_capacity') | float(0) %}
+
+            Peak: {{ peak }}
+            Pre: {{ pre_peak }}
+            Post: {{ post_peak }}
+            Planned: {{ planned_charge }}
+            Capacity: {{ battery_capacity }}
+            Result: {{ [[peak + pre_peak + post_peak - planned_charge, battery_capacity - planned_charge] | min, 0] | max | round(2) }}
           should_charge: >
             {% set override = states('input_select.sem_battery_charge_override_2_1b') %}
             {% set energy_needed = states('sensor.sem_battery_charge_energy_2_1b') | float(0) %}
             {% set is_profitable = state_attr('sensor.sem_battery_charge_energy_2_1b', 'battery_charge_profit') in [true, 'true', 'True'] %}
-            {% set full_charge_recommended = state_attr('sensor.sem_battery_charge_energy_2_1b', 'full_charge_recommended') in [true, 'true', 'True'] %}
+            {% set afternoon_peak_profit = state_attr('sensor.sem_battery_charge_energy_2_1b', 'afternoon_peak_profit') in [true, 'true', 'True'] %}
 
             {% if override == 'Ladda' %}
               true
@@ -6060,7 +6278,7 @@ template:
             {% elif override == 'Ladda ej' %}
               false
             {% else %}
-              {{ energy_needed > 0 and (full_charge_recommended or is_profitable) }}
+              {{ energy_needed > 0 and (afternoon_peak_profit or is_profitable) }}
             {% endif %}
 
       # SHOWS CHEAPEST CHARGING TIME IN APEX_CHART
@@ -6283,26 +6501,22 @@ template:
                    ================================================= #}
 
                 {# =================================================
-                   PLANHORISONT
+                  PLANHORISONT
 
-                   Före 18:00:
-                     → innevarande dygn
+                  Morgondagens priser tillgängliga:
+                    → innevarande dygn + morgondagen
 
-                   Från 18:00:
-                     → innevarande dygn + morgondagen
+                  Morgondagens priser saknas:
+                    → endast innevarande dygn
+                  ================================================= #}
 
-                   Efter midnatt börjar vi automatiskt om och
-                   bygger åter bara innevarande dygn.
-                   ================================================= #}
+                {% set tomorrow_valid =
+                  state_attr('sensor.sem_nordpool_active', 'tomorrow_valid') | bool(false) %}
 
-                {% if now_dt.hour >= 18 %}
-
+                {% if tomorrow_valid %}
                   {% set plan_hours = 48 %}
-
                 {% else %}
-
                   {% set plan_hours = 24 %}
-
                 {% endif %}
 
 
@@ -8166,10 +8380,15 @@ template:
         state_class: "measurement"
         state: >
           {% set region = states('input_text.sem_nordpool_area_official') %}
-          {% set data = today_price.get(region) if today_price is mapping else [] %}
-          {% set now_utc = utcnow().strftime('%Y-%m-%dT%H:%M:%S+00:00') %}
-          {% set current = data | selectattr('start', '<=', now_utc) | list | last %}
-          {{ (current.price | float / 1000) | round(4) if current is mapping and 'price' in current else 0 }}
+          {% set data = (today_price.get(region) if today_price is mapping else []) or [] %}
+          {% set now_utc = utcnow().isoformat() %}
+          {% set current = namespace(price=none) %}
+          {% for p in data %}
+            {% if p.start <= now_utc %}
+              {% set current.price = p %}
+            {% endif %}
+          {% endfor %}
+          {{ (current.price.price | float / 1000) | round(4) if current.price is mapping and 'price' in current.price else 0 }}
 
         attributes:
           region: "{{ states('input_text.sem_nordpool_area_official') }}"
@@ -8181,64 +8400,76 @@ template:
 
           average: >
             {% set region = states('input_text.sem_nordpool_area_official') %}
-            {% set prices = today_price.get(region, []) | map(attribute='price') | map('float') | list %}
+            {% set data = (today_price.get(region) if today_price is mapping else []) or [] %}
+            {% set prices = data | map(attribute='price') | map('float') | list %}
             {{ ((prices | sum / (prices | length)) / 1000) | round(3) if prices else 0 }}
 
           off_peak_1: >
             {% set region = states('input_text.sem_nordpool_area_official') %}
-            {% set prices = today_price.get(region, []) | map(attribute='price') | map('float') | list %}
+            {% set data = (today_price.get(region) if today_price is mapping else []) or [] %}
+            {% set prices = data | map(attribute='price') | map('float') | list %}
             {{ ((prices[0:4] | sum / 4) / 1000) | round(3) if prices | length >= 4 else 0 }}
 
           off_peak_2: >
             {% set region = states('input_text.sem_nordpool_area_official') %}
-            {% set prices = today_price.get(region, []) | map(attribute='price') | map('float') | list %}
+            {% set data = (today_price.get(region) if today_price is mapping else []) or [] %}
+            {% set prices = data | map(attribute='price') | map('float') | list %}
             {{ ((prices[-2:] | sum / 2) / 1000) | round(3) if prices | length >= 2 else 0 }}
 
           peak: >
             {% set region = states('input_text.sem_nordpool_area_official') %}
-            {% set prices = today_price.get(region, []) | map(attribute='price') | map('float') | list %}
+            {% set data = (today_price.get(region) if today_price is mapping else []) or [] %}
+            {% set prices = data | map(attribute='price') | map('float') | list %}
             {{ ((prices[4:-2] | sum / ((prices | length) - 6)) / 1000) | round(3) if prices | length > 6 else 0 }}
 
           min: >
             {% set region = states('input_text.sem_nordpool_area_official') %}
-            {% set prices = today_price.get(region, []) | map(attribute='price') | map('float') | list %}
+            {% set data = (today_price.get(region) if today_price is mapping else []) or [] %}
+            {% set prices = data | map(attribute='price') | map('float') | list %}
             {{ (prices | min / 1000) | round(3) if prices else 0 }}
 
           max: >
             {% set region = states('input_text.sem_nordpool_area_official') %}
-            {% set prices = today_price.get(region, []) | map(attribute='price') | map('float') | list %}
+            {% set data = (today_price.get(region) if today_price is mapping else []) or [] %}
+            {% set prices = data | map(attribute='price') | map('float') | list %}
             {{ (prices | max / 1000) | round(3) if prices else 0 }}
 
           mean: >
             {% set region = states('input_text.sem_nordpool_area_official') %}
-            {% set prices = today_price.get(region, []) | map(attribute='price') | map('float') | list %}
+            {% set data = (today_price.get(region) if today_price is mapping else []) or [] %}
+            {% set prices = data | map(attribute='price') | map('float') | list %}
             {{ ((prices | sum / (prices | length)) / 1000) | round(3) if prices else 0 }}
 
           low_price: >
             {% set region = states('input_text.sem_nordpool_area_official') %}
-            {% set prices = today_price.get(region, []) | map(attribute='price') | map('float') | list %}
+            {% set data = (today_price.get(region) if today_price is mapping else []) or [] %}
+            {% set prices = data | map(attribute='price') | map('float') | list %}
             {{ (prices[0] < (prices | sum / (prices | length))) if prices else false }}
 
           price_percent_to_average: >
             {% set region = states('input_text.sem_nordpool_area_official') %}
-            {% set prices = today_price.get(region, []) | map(attribute='price') | map('float') | list %}
-            {{ ((prices[0] / (prices | sum / (prices | length))) | round(2)) if prices else 0 }}
+            {% set data = (today_price.get(region) if today_price is mapping else []) or [] %}
+            {% set prices = data | map(attribute='price') | map('float') | list %}
+            {{ ((prices[0] / (prices | sum / (prices | length))) | round(2)) if prices and (prices | sum) != 0 else 0 }}
 
           today: >
             {% set region = states('input_text.sem_nordpool_area_official') %}
-            {{ today_price.get(region, []) | map(attribute='price') | map('float') | map('multiply', 0.001) | list }}
+            {% set data = (today_price.get(region) if today_price is mapping else []) or [] %}
+            {{ data | map(attribute='price') | map('float') | map('multiply', 0.001) | list }}
 
           tomorrow: >
             {% set region = states('input_text.sem_nordpool_area_official') %}
-            {{ tomorrow_price.get(region, []) | map(attribute='price') | map('float') | map('multiply', 0.001) | list }}
+            {% set data = (tomorrow_price.get(region) if tomorrow_price is mapping else []) or [] %}
+            {{ data | map(attribute='price') | map('float') | map('multiply', 0.001) | list }}
 
           raw_today: >
             {%- set region = states('input_text.sem_nordpool_area_official') -%}
+            {%- set data = (today_price.get(region) if today_price is mapping else []) or [] -%}
             [
-            {%- for p in today_price.get(region, []) -%}
+            {%- for p in data -%}
               {
-                "start": "{{ p.start if p.start is string else p.start.isoformat() }}",
-                "end": "{{ p.end if p.end is string else p.end.isoformat() }}",
+                "start": "{{ as_local(as_datetime(p.start)).isoformat() }}",
+                "end": "{{ as_local(as_datetime(p.end)).isoformat() }}",
                 "value": {{ (p.price | float / 1000) | round(3) }}
               }{%- if not loop.last %},{% endif %}
             {%- endfor -%}
@@ -8246,11 +8477,12 @@ template:
 
           raw_tomorrow: >
             {%- set region = states('input_text.sem_nordpool_area_official') -%}
+            {%- set data = (tomorrow_price.get(region) if tomorrow_price is mapping else []) or [] -%}
             [
-            {%- for p in tomorrow_price.get(region, []) -%}
+            {%- for p in data -%}
               {
-                "start": "{{ p.start if p.start is string else p.start.isoformat() }}",
-                "end": "{{ p.end if p.end is string else p.end.isoformat() }}",
+                "start": "{{ as_local(as_datetime(p.start)).isoformat() }}",
+                "end": "{{ as_local(as_datetime(p.end)).isoformat() }}",
                 "value": {{ (p.price | float / 1000) | round(3) }}
               }{%- if not loop.last %},{% endif %}
             {%- endfor -%}
@@ -8258,14 +8490,21 @@ template:
 
           current_price: >
             {% set region = states('input_text.sem_nordpool_area_official') %}
-            {% set data = today_price.get(region) if today_price is mapping else [] %}
-            {% set now_utc = utcnow().strftime('%Y-%m-%dT%H:%M:%S+00:00') %}
-            {% set current = data | selectattr('start', '<=', now_utc) | list | last %}
-            {{ (current.price | float / 1000) | round(4) if current is mapping and 'price' in current else 0 }}
+            {% set data = (today_price.get(region) if today_price is mapping else []) or [] %}
+            {% set now_utc = utcnow().isoformat() %}
+            {% set current = namespace(price=none) %}
+            {% for p in data %}
+              {% if p.start <= now_utc %}
+                {% set current.price = p %}
+              {% endif %}
+            {% endfor %}
+            {{ (current.price.price | float / 1000) | round(4) if current.price is mapping and 'price' in current.price else 0 }}
 
           tomorrow_valid: >
             {% set region = states('input_text.sem_nordpool_area_official') %}
-            {{ (tomorrow_price.get(region) | count > 0) if tomorrow_price is mapping else false }}
+            {% set data = (tomorrow_price.get(region) if tomorrow_price is mapping else []) or [] %}
+            {{ data | count > 0 }}
+
 
   - trigger:
       # Trigger 1: När nuvarande 1A-intervall är slut och morgondagens priser finns
@@ -8970,6 +9209,7 @@ template:
             {{ three_days_ago if three_days_ago is not none else 0 }}
           source: sensor.sem_weather_forecasts_hourly
 
+
 # EV CHARGE TIME
   - trigger:
       - trigger: state
@@ -9007,8 +9247,8 @@ template:
           {% set charge_quarters = (charge_hours * 4) | int %}
           {% set search_mode = states('input_select.sem_ev_charge_search_mode') %}
 
-          {% set today_prices = state_attr('sensor.sem_nordpool_active', 'today') or [] %}
-          {% set tomorrow_prices = state_attr('sensor.sem_nordpool_active', 'tomorrow') or [] %}
+          {% set today_prices = state_attr('sensor.sem_nordpool_active', 'raw_today') or [] %}
+          {% set tomorrow_prices = state_attr('sensor.sem_nordpool_active', 'raw_tomorrow') or [] %}
           {% set tomorrow_valid = state_attr('sensor.sem_nordpool_active', 'tomorrow_valid') == true %}
 
           {% if today_prices | length == 0 or charge_quarters <= 0 %}
@@ -9039,7 +9279,7 @@ template:
                 {% set total = namespace(value=0) %}
 
                 {% for j in range(i, i + charge_quarters) %}
-                  {% set total.value = total.value + (today_prices[j] | float(0)) %}
+                  {% set total.value = total.value + (today_prices[j].value | float(0)) %}
                 {% endfor %}
 
                 {% set avg_price = total.value / charge_quarters %}
@@ -9052,7 +9292,6 @@ template:
 
               {% endfor %}
 
-
               {# IMORGON #}
               {% if tomorrow_valid %}
 
@@ -9061,7 +9300,7 @@ template:
                   {% set total = namespace(value=0) %}
 
                   {% for j in range(i, i + charge_quarters) %}
-                    {% set total.value = total.value + (tomorrow_prices[j] | float(0)) %}
+                    {% set total.value = total.value + (tomorrow_prices[j].value | float(0)) %}
                   {% endfor %}
 
                   {% set avg_price = total.value / charge_quarters %}
@@ -9075,7 +9314,6 @@ template:
                 {% endfor %}
 
               {% endif %}
-
 
               {# Skapa valt startdatum #}
               {% if ns.cheapest_price is not none %}
@@ -9100,7 +9338,6 @@ template:
               {% else %}
                 unavailable
               {% endif %}
-
 
             {# ==========================================================
               LÄGE 2 - LADDAD SENAST
@@ -9135,12 +9372,10 @@ template:
                   {% set deadline_dt = deadline_today + timedelta(days=1) %}
                 {% endif %}
 
-
                 {% set selected = namespace(
                   price=None,
                   start=None
                 ) %}
-
 
                 {# ======================================================
                   IDAG
@@ -9171,7 +9406,7 @@ template:
                     {% set total = namespace(value=0) %}
 
                     {% for j in range(i, i + charge_quarters) %}
-                      {% set total.value = total.value + (today_prices[j] | float(0)) %}
+                      {% set total.value = total.value + (today_prices[j].value | float(0)) %}
                     {% endfor %}
 
                     {% set avg_price = total.value / charge_quarters %}
@@ -9184,7 +9419,6 @@ template:
                   {% endif %}
 
                 {% endfor %}
-
 
                 {# ======================================================
                   IMORGON
@@ -9216,7 +9450,7 @@ template:
                       {% set total = namespace(value=0) %}
 
                       {% for j in range(i, i + charge_quarters) %}
-                        {% set total.value = total.value + (tomorrow_prices[j] | float(0)) %}
+                        {% set total.value = total.value + (tomorrow_prices[j].value | float(0)) %}
                       {% endfor %}
 
                       {% set avg_price = total.value / charge_quarters %}
@@ -9231,7 +9465,6 @@ template:
                   {% endfor %}
 
                 {% endif %}
-
 
                 {# ======================================================
                   RESULTAT
@@ -9260,6 +9493,7 @@ template:
             {% endif %}
 
           {% endif %}
+
 
 
 
@@ -9547,9 +9781,7 @@ template:
                       price - charge_price - profit_threshold
                     %}
 
-                    {% set eligible =
-                      spread > 0 or net_energy <= 0
-                    %}
+                    {% set eligible = true %}
 
                     {% set profit =
                       net_energy * spread
@@ -9609,11 +9841,6 @@ template:
                     {% break %}
                   {% endif %}
 
-                  {# Avbryt vid olönsam kvart med energibehov #}
-
-                  {% if not p.eligible %}
-                    {% break %}
-                  {% endif %}
 
                   {% set new_energy =
                     run.energy + p.energy
@@ -9696,7 +9923,7 @@ template:
 
                         {% if p.start != added.cursor
                           or p.end > best.start
-                          or (p.price - charge_price - profit_threshold) <= 0 %}
+                        %}
                           {% set added.valid = false %}
                         {% else %}
                           {% set added.cursor = p.end %}
@@ -9723,8 +9950,7 @@ template:
                       {% if p.start >= candidate.start
                         and p.end <= candidate_end %}
 
-                        {% if p.start != candidate_check.cursor
-                          or not p.eligible %}
+                        {% if p.start != candidate_check.cursor %}
                           {% set candidate_check.valid = false %}
                         {% else %}
                           {% set candidate_check.energy =
@@ -9868,7 +10094,6 @@ template:
             false
           {% endif %}
         id: interval_end
-
     sensor:
       - name: "sem_battery_use_interval_1"
         unique_id: sem_battery_use_interval_1
@@ -10101,9 +10326,7 @@ template:
                       price - charge_price - profit_threshold
                     %}
 
-                    {% set eligible =
-                      spread > 0 or net_energy <= 0
-                    %}
+                    {% set eligible = true %}
 
                     {% set profit =
                       net_energy * spread
@@ -10163,11 +10386,6 @@ template:
                     {% break %}
                   {% endif %}
 
-                  {# Avbryt vid olönsam kvart med energibehov #}
-
-                  {% if not p.eligible %}
-                    {% break %}
-                  {% endif %}
 
                   {% set new_energy =
                     run.energy + p.energy
@@ -10257,8 +10475,7 @@ template:
                       and p.start < best.start %}
 
                       {% if p.start != added.cursor
-                        or p.end > best.start
-                        or (p.price - charge_price - profit_threshold) <= 0 %}
+                        or p.end > best.start %}
 
                         {% set added.valid = false %}
 
@@ -10289,8 +10506,7 @@ template:
                     {% if p.start >= seventeen
                       and p.end <= candidate_end %}
 
-                      {% if p.start != candidate_check.cursor
-                        or not p.eligible %}
+                    {% if p.start != candidate_check.cursor %}
 
                         {% set candidate_check.valid = false %}
 

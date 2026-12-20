@@ -19,7 +19,7 @@ SEM hanterar 19 premiumautomationer. När ingen giltig licens är aktiv stänger
 - **Årslicens:** 399 kr per år.
 - **Provperiod:** Nya användare kan prova premiumfunktionerna kostnadsfritt i 30 dagar.
 
-För att ansöka om en licenskod öppnar du SEM-dashboarden och väljer **Mitt system → Köp användarkod**. Fyll i namn och e-postadress och tryck på **Ansök**. Du får därefter vidare instruktioner via e-post.
+För att ansöka om en licenskod öppnar du SEM-dashboarden och väljer **Mitt system → Köp användarkod**. Fyll i namn och e-postadress och tryck på **Ansök**. Din ansökan tas emot och hanteras manuellt. Du får därefter återkoppling via e-post.
 
 ## Licensvalidering
 
@@ -40,8 +40,8 @@ Om ingen giltig licens kan verifieras är premiumautomationerna avstängda. När
 
 ## Personuppgifter vid licensansökan
 
-När du själv skickar in en licensansökan från SEM-dashboarden skickas ditt namn och din e-postadress via HTTPS till Pipedream:
+När du själv skickar in en licensansökan från SEM-dashboarden skickas ditt namn och din e-postadress via HTTPS till en Cloudflare Worker:
 
-`https://eoykr1nhqqhtmm5.m.pipedream.net`
+`https://sem-applications.henrik-akerlund86.workers.dev/`
 
-Uppgifterna används för att ta emot och hantera licensansökan samt för att kunna återkomma till dig via e-post. Överföringen sker endast när du själv väljer att skicka in en ansökan. Den används inte vid den automatiska licensvalideringen.
+Cloudflare Workern vidarebefordrar uppgifterna till en privat Telegram-chatt där ansökningarna tas emot för manuell hantering. Uppgifterna används för att hantera licensansökan och för att kunna återkomma till dig via e-post. Överföringen sker endast när du själv väljer att skicka in en ansökan. Den används inte vid den automatiska licensvalideringen.
