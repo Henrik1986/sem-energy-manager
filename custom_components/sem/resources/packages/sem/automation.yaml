@@ -1426,7 +1426,7 @@ automation:
         state: "off"
     actions:
       - choose:
-          # AKTIVERA BATTERISPARLÄGE UTANFÖR ANVÄNDNINGSINTERVALLET
+          # AKTIVERA VILOLÄGE UTANFÖR ANVÄNDNINGSINTERVALLET
           - conditions:
               - condition: template
                 value_template: >
@@ -1457,6 +1457,41 @@ automation:
               - action: input_boolean.turn_on
                 target:
                   entity_id: input_boolean.sem_battery_save
+          # AKTIVERA VILOLÄGE INOM ANVÄNDNINGSINTERVALLET VID OLÖST PRIS
+          - conditions:
+              - condition: template
+                value_template: >
+                  {% set raw = states('sensor.sem_battery_use_interval_1') %}
+                  {% if ' - ' in raw %}
+                    {% set start = as_datetime(raw.split(' - ')[0]) %}
+                    {% set end = as_datetime(raw.split(' - ')[1]) %}
+                    {{ start is not none and end is not none
+                       and now() >= start and now() < end }}
+                  {% else %}
+                    false
+                  {% endif %}
+              - condition: template
+                value_template: >
+                  {% set price = states('sensor.sem_nordpool_active') | float(0) %}
+                  {% set avg_price = states('sensor.sem_battery_avg_price') | float(0) %}
+                  {% set threshold = states('input_number.sem_charge_profit_threshold') | float(0) %}
+                  {{ price - avg_price <= threshold }}
+              - condition: state
+                entity_id: input_boolean.sem_battery_save
+                state: "off"
+              - condition: template
+                value_template: >
+                  {{ state_attr('sensor.sem_battery_charge_energy_1a_2', 'battery_capacity') | float(0) > 0 }}
+            sequence:
+              - action: number.set_value
+                target:
+                  entity_id: number.sem_energy_system_sem_maximum_discharging_power
+                data:
+                  value: 0
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.sem_battery_save
+
           # ÅTERSTÄLL NORMAL URLADDNING INOM ANVÄNDNINGSINTERVALLET
           - conditions:
               - condition: template
@@ -1470,6 +1505,12 @@ automation:
                   {% else %}
                     false
                   {% endif %}
+              - condition: template
+                value_template: >
+                  {% set price = states('sensor.sem_nordpool_active') | float(0) %}
+                  {% set avg_price = states('sensor.sem_battery_avg_price') | float(0) %}
+                  {% set threshold = states('input_number.sem_charge_profit_threshold') | float(0) %}
+                  {{ price - avg_price > threshold }}
               - condition: state
                 entity_id: input_boolean.sem_battery_save
                 state: "on"
@@ -1510,7 +1551,7 @@ automation:
         state: "off"
     actions:
       - choose:
-          # AKTIVERA BATTERISPARLÄGE UTANFÖR ANVÄNDNINGSINTERVALLET
+          # AKTIVERA VILOLÄGE UTANFÖR ANVÄNDNINGSINTERVALLET
           - conditions:
               - condition: template
                 value_template: >
@@ -1541,6 +1582,40 @@ automation:
               - action: input_boolean.turn_on
                 target:
                   entity_id: input_boolean.sem_battery_save
+          # AKTIVERA VILOLÄGE INOM ANVÄNDNINGSINTERVALLET VID OLÖST PRIS
+          - conditions:
+              - condition: template
+                value_template: >
+                  {% set raw = states('sensor.sem_battery_use_interval_2') %}
+                  {% if ' - ' in raw %}
+                    {% set start = as_datetime(raw.split(' - ')[0]) %}
+                    {% set end = as_datetime(raw.split(' - ')[1]) %}
+                    {{ start is not none and end is not none
+                       and now() >= start and now() < end }}
+                  {% else %}
+                    false
+                  {% endif %}
+              - condition: template
+                value_template: >
+                  {% set price = states('sensor.sem_nordpool_active') | float(0) %}
+                  {% set avg_price = states('sensor.sem_battery_avg_price') | float(0) %}
+                  {% set threshold = states('input_number.sem_charge_profit_threshold') | float(0) %}
+                  {{ price - avg_price <= threshold }}
+              - condition: state
+                entity_id: input_boolean.sem_battery_save
+                state: "off"
+              - condition: template
+                value_template: >
+                  {{ state_attr('sensor.sem_battery_charge_energy_1a_2', 'battery_capacity') | float(0) > 0 }}
+            sequence:
+              - action: number.set_value
+                target:
+                  entity_id: number.sem_energy_system_sem_maximum_discharging_power
+                data:
+                  value: 0
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.sem_battery_save
           # ÅTERSTÄLL NORMAL URLADDNING INOM ANVÄNDNINGSINTERVALLET
           - conditions:
               - condition: template
@@ -1554,6 +1629,12 @@ automation:
                   {% else %}
                     false
                   {% endif %}
+              - condition: template
+                value_template: >
+                  {% set price = states('sensor.sem_nordpool_active') | float(0) %}
+                  {% set avg_price = states('sensor.sem_battery_avg_price') | float(0) %}
+                  {% set threshold = states('input_number.sem_charge_profit_threshold') | float(0) %}
+                  {{ price - avg_price > threshold }}
               - condition: state
                 entity_id: input_boolean.sem_battery_save
                 state: "on"

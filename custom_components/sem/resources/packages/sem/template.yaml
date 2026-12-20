@@ -9781,9 +9781,7 @@ template:
                       price - charge_price - profit_threshold
                     %}
 
-                    {% set eligible =
-                      spread > 0 or net_energy <= 0
-                    %}
+                    {% set eligible = true %}
 
                     {% set profit =
                       net_energy * spread
@@ -9843,11 +9841,6 @@ template:
                     {% break %}
                   {% endif %}
 
-                  {# Avbryt vid olönsam kvart med energibehov #}
-
-                  {% if not p.eligible %}
-                    {% break %}
-                  {% endif %}
 
                   {% set new_energy =
                     run.energy + p.energy
@@ -9930,7 +9923,7 @@ template:
 
                         {% if p.start != added.cursor
                           or p.end > best.start
-                          or (p.price - charge_price - profit_threshold) <= 0 %}
+                        %}
                           {% set added.valid = false %}
                         {% else %}
                           {% set added.cursor = p.end %}
@@ -9957,8 +9950,7 @@ template:
                       {% if p.start >= candidate.start
                         and p.end <= candidate_end %}
 
-                        {% if p.start != candidate_check.cursor
-                          or not p.eligible %}
+                        {% if p.start != candidate_check.cursor %}
                           {% set candidate_check.valid = false %}
                         {% else %}
                           {% set candidate_check.energy =
@@ -10102,7 +10094,6 @@ template:
             false
           {% endif %}
         id: interval_end
-
     sensor:
       - name: "sem_battery_use_interval_1"
         unique_id: sem_battery_use_interval_1
@@ -10335,9 +10326,7 @@ template:
                       price - charge_price - profit_threshold
                     %}
 
-                    {% set eligible =
-                      spread > 0 or net_energy <= 0
-                    %}
+                    {% set eligible = true %}
 
                     {% set profit =
                       net_energy * spread
@@ -10397,11 +10386,6 @@ template:
                     {% break %}
                   {% endif %}
 
-                  {# Avbryt vid olönsam kvart med energibehov #}
-
-                  {% if not p.eligible %}
-                    {% break %}
-                  {% endif %}
 
                   {% set new_energy =
                     run.energy + p.energy
@@ -10491,8 +10475,7 @@ template:
                       and p.start < best.start %}
 
                       {% if p.start != added.cursor
-                        or p.end > best.start
-                        or (p.price - charge_price - profit_threshold) <= 0 %}
+                        or p.end > best.start %}
 
                         {% set added.valid = false %}
 
@@ -10523,8 +10506,7 @@ template:
                     {% if p.start >= seventeen
                       and p.end <= candidate_end %}
 
-                      {% if p.start != candidate_check.cursor
-                        or not p.eligible %}
+                    {% if p.start != candidate_check.cursor %}
 
                         {% set candidate_check.valid = false %}
 
