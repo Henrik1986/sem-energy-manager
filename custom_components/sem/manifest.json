@@ -9,6 +9,9 @@
   ],
   "config_flow": true,
   "dependencies": [],
+  "after_dependencies": [
+    "http"
+  ],
   "documentation": "https://github.com/henrik1986/sem-energy-manager",
   "integration_type": "service",
   "iot_class": "calculated",
