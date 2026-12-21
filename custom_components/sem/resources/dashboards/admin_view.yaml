@@ -1028,17 +1028,7 @@ views:
               bottom: []
             cards:
               - type: picture
-                image:
-                  media_content_id: media-source://image_upload/7c75c9d66f96af957d53d79da4331473
-                  media_content_type: image/png
-                  metadata:
-                    title: logo.png
-                    thumbnail: /api/image/serve/7c75c9d66f96af957d53d79da4331473/256x256
-                    media_class: image
-                    navigateIds:
-                      - {}
-                      - media_content_type: app
-                        media_content_id: media-source://image_upload
+                image: /sem/logo.png
               - type: custom:vertical-stack-in-card
                 cards:
                   - type: heading
@@ -5754,17 +5744,7 @@ views:
                 heading: Mitt system
                 heading_style: title
               - type: picture
-                image:
-                  media_content_id: media-source://image_upload/55d5c370bd4c069ea89199322f57609e
-                  media_content_type: image/png
-                  metadata:
-                    title: logo.png
-                    thumbnail: /api/image/serve/55d5c370bd4c069ea89199322f57609e/256x256
-                    media_class: image
-                    navigateIds:
-                      - {}
-                      - media_content_type: app
-                        media_content_id: media-source://image_upload
+                image: /sem/logo.png
               - type: custom:vertical-stack-in-card
                 cards:
                   - type: heading
