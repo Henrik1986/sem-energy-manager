@@ -1,7 +1,10 @@
 """SEM integration setup and generic service registration."""
 
+from pathlib import Path
+
 import voluptuous as vol
 
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall
@@ -38,6 +41,11 @@ SEM_COMMAND_SCHEMAS = {
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """Set up the SEM integration and its system-independent services."""
     hass.data.setdefault(DOMAIN, {})
+
+    logo_path = Path(__file__).parent / "brand" / "logo.png"
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig("/sem/logo.png", str(logo_path), False)]
+    )
 
     for command, schema in SEM_COMMAND_SCHEMAS.items():
         if not hass.services.has_service(DOMAIN, command):
