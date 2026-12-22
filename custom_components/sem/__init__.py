@@ -42,9 +42,9 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """Set up the SEM integration and its system-independent services."""
     hass.data.setdefault(DOMAIN, {})
 
-    logo_path = Path(__file__).parent / "brand" / "logo.png"
+    logo_path = Path(__file__).parent / "brand" / "config_logo.webp"
     await hass.http.async_register_static_paths(
-        [StaticPathConfig("/sem/logo.png", str(logo_path), False)]
+        [StaticPathConfig("/sem/config_logo.webp", str(logo_path), False)]
     )
 
     for command, schema in SEM_COMMAND_SCHEMAS.items():
