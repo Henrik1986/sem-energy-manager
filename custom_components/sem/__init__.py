@@ -1,5 +1,6 @@
 """SEM integration setup and generic service registration."""
 
+import asyncio
 from pathlib import Path
 
 import voluptuous as vol
@@ -14,7 +15,7 @@ from homeassistant.helpers import config_validation as cv
 from .const import DOMAIN
 from .license_automation_manager import SemLicenseAutomationManager
 from .license_manager import SemLicenseManager
-from .statistics import async_get_installation_id
+from .statistics import async_get_installation_id, async_heartbeat_loop
 from .systems.adapters import create_system_adapters
 from .systems.manager import SemSystemManager
 from .systems.registry import SemEntityRegistry
@@ -99,6 +100,14 @@ async def async_setup_entry(
     installation_id = await async_get_installation_id(hass)
     hass.data[DOMAIN]["installation_id"] = installation_id
 
+    # Start one heartbeat task for the whole Home Assistant installation.
+    if "statistics_heartbeat_task" not in hass.data[DOMAIN]:
+        task = hass.async_create_task(
+            async_heartbeat_loop(hass, installation_id),
+            "SEM statistics heartbeat",
+        )
+        hass.data[DOMAIN]["statistics_heartbeat_task"] = task
+
     entity_registries = hass.data[DOMAIN].setdefault(
         "entity_registries", {}
     )
@@ -174,5 +183,13 @@ async def async_unload_entry(
         hass.data[DOMAIN].get("entity_registries", {}).pop(
             entry.entry_id, None
         )
+
+        # Stop the heartbeat when the final SEM config entry is unloaded.
+        if not hass.data[DOMAIN].get("system_managers"):
+            heartbeat_task = hass.data[DOMAIN].pop(
+                "statistics_heartbeat_task", None
+            )
+            if heartbeat_task is not None:
+                heartbeat_task.cancel()
 
     return unload_ok
