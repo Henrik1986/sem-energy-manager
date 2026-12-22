@@ -1,7 +1,9 @@
 """Persistent anonymous installation identity and statistics reporting for SEM."""
 
 import asyncio
+import json
 import logging
+from pathlib import Path
 from uuid import uuid4
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
@@ -17,7 +19,6 @@ STORAGE_KEY = f"{DOMAIN}_statistics"
 INSTALLATION_ID_KEY = "installation_id"
 
 STATISTICS_URL = "https://sem-statistics-api.henrik-akerlund86.workers.dev/"
-HEARTBEAT_INTERVAL = 24 * 60 * 60
 REQUEST_TIMEOUT = 15
 
 
@@ -41,12 +42,10 @@ async def async_send_heartbeat(
     installation_id: str,
 ) -> None:
     """Send an anonymous installation heartbeat to the SEM statistics API."""
-    manifest = await hass.async_add_executor_job(
-        _read_manifest_version
-    )
+    version = await hass.async_add_executor_job(_read_manifest_version)
     payload = {
         "installation_id": installation_id,
-        "version": manifest,
+        "version": version,
     }
 
     timeout = ClientTimeout(total=REQUEST_TIMEOUT)
@@ -79,9 +78,6 @@ async def async_send_heartbeat(
 
 def _read_manifest_version() -> str:
     """Read the installed SEM integration version from manifest.json."""
-    import json
-    from pathlib import Path
-
     manifest_path = Path(__file__).parent / "manifest.json"
     try:
         with manifest_path.open(encoding="utf-8") as manifest_file:
@@ -90,13 +86,3 @@ def _read_manifest_version() -> str:
         return version if isinstance(version, str) else "unknown"
     except (OSError, ValueError):
         return "unknown"
-
-
-async def async_heartbeat_loop(
-    hass: HomeAssistant,
-    installation_id: str,
-) -> None:
-    """Send a heartbeat immediately and then every 24 hours."""
-    while True:
-        await async_send_heartbeat(hass, installation_id)
-        await asyncio.sleep(HEARTBEAT_INTERVAL)
