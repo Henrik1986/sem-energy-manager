@@ -14,6 +14,7 @@ from homeassistant.helpers import config_validation as cv
 from .const import DOMAIN
 from .license_automation_manager import SemLicenseAutomationManager
 from .license_manager import SemLicenseManager
+from .statistics import async_get_installation_id
 from .systems.adapters import create_system_adapters
 from .systems.manager import SemSystemManager
 from .systems.registry import SemEntityRegistry
@@ -93,6 +94,10 @@ async def async_setup_entry(
     """Set up SEM and its registered energy-system adapters."""
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = entry.data
+
+    # Create or restore the anonymous ID once per Home Assistant instance.
+    installation_id = await async_get_installation_id(hass)
+    hass.data[DOMAIN]["installation_id"] = installation_id
 
     entity_registries = hass.data[DOMAIN].setdefault(
         "entity_registries", {}
