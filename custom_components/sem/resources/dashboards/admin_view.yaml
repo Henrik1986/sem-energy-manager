@@ -1028,7 +1028,7 @@ views:
               bottom: []
             cards:
               - type: picture
-                image: /sem/logo.png
+                image: /sem/config_logo.webp
               - type: custom:vertical-stack-in-card
                 cards:
                   - type: heading
@@ -5744,7 +5744,7 @@ views:
                 heading: Mitt system
                 heading_style: title
               - type: picture
-                image: /sem/logo.png
+                image: /sem/config_logo.webp
               - type: custom:vertical-stack-in-card
                 cards:
                   - type: heading
