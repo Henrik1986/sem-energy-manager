@@ -26,7 +26,7 @@ Nedanstående anläggningar är kopplade, men ännu inte fullt testade.
 
 ## Installation
 
-1. Installera **Smart Energy Manager (SEM)** via marketplace.
+1. Installera **SEM Energy Manager** via marketplace.
 2. Lägg till SEM under **Inställningar → Enheter och tjänster → Lägg till integration**.
 3. Följ installationsflödet. Det kontrollerar att Nordpool, nödvändiga frontend-kort och SMHI finns tillgängliga och visar därefter YAML-konfigurationen som ska aktiveras.
 4. Installationen startar om Home Assistant
