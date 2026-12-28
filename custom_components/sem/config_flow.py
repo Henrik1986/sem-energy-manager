@@ -338,21 +338,20 @@ class SEMConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return entry
 
         finish_text = (
-            "🎉 Installationen är klar!\n\n"
-            "Systenet är nu installerat och redo att konfigureras efter en omstart av Home Assistant.\n\n"
-            "För att komma igång:\n"
-            "1. Öppna dashboarden 'Energisystem' i menyn till vänster.\n"
-            "2. Klicka på Mitt system högst upp på sidan.\n"
-            "3. Klicka på Konfigurera och följ anvisningarna.\n\n"
-            "────────────────────────────\n\n"
-            "🔄 Uppdateringar\n\n"
-            "Uppdateringar av SEM hanteras via HACS. Starta om Home Assistant efter en uppdatering för att läsa in de nya YAML-filerna.\n"
-            "────────────────────────────\n\n"
-            "🔑 Användarkod\n\n"
-            "Vissa mer avancerade funktioner kräver en användakod. Läs mer om dessa där du ansöker om en användarkod.\n"
-            "Användarkod ansöker du via Mitt system > Köp användarkod.\n"
-            "Alla nya användare får 30 dagars provperiod.\n\n\n"
-            "⚠️ När du klickar på bekräfta startas Home Assistant om automatiskt."
+            "🎉 Installationen är klar!\\n\\n"
+            "SEM är installerat och klart att konfigureras efter omstart.\\n\\n"
+            "⚠️ Välj inget område (Area) för SEM om Home Assistant frågar. "
+            "Ett valt område kan påverka SEM-entiteternas entity-ID:n genom att "
+            "områdesnamnet läggs till.\\n\\n"
+            "🚀 Kom igång\\n"
+            "Öppna dashboarden Energisystem > Mitt system > Konfigurera.\\n\\n"
+            "🔄 Uppdateringar\\n"
+            "Uppdatera SEM via HACS och starta sedan om Home Assistant för att "
+            "läsa in de nya YAML-filerna.\\n\\n"
+            "🔑 Användarkod\\n"
+            "Premiumfunktioner kräver användarkod. Ansök via Mitt system > "
+            "Köp användarkod. Alla nya användare får 30 dagars provperiod.\\n\\n"
+            "⚠️ Home Assistant startas om automatiskt när du klickar på Bekräfta."
         )
 
         return self.async_show_form(
