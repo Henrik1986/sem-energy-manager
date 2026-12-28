@@ -338,18 +338,18 @@ class SEMConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return entry
 
         finish_text = (
-            "🎉 Installationen är klar!\\n\\n"
-            "SEM är installerat och klart att konfigureras efter omstart.\\n\\n"
+            "🎉 Installationen är klar!\n\n"
+            "SEM är installerat och klart att konfigureras efter omstart.\n\n"
             "⚠️ Välj inget område (Area) för SEM om Home Assistant frågar. "
             "Ett valt område kan påverka SEM-entiteternas entity-ID:n genom att "
-            "områdesnamnet läggs till.\\n\\n"
-            "🚀 Kom igång\\n"
-            "Öppna dashboarden Energisystem > Mitt system > Konfigurera.\\n\\n"
-            "🔄 Uppdateringar\\n"
-            "Uppdateringar av SEM levereras direkt via integrationen.\\n\\n"
-            "🔑 Användarkod\\n"
+            "områdesnamnet läggs till.\n\n"
+            "🚀 Kom igång\n"
+            "Öppna dashboarden Energisystem > Mitt system > Konfigurera.\n\n"
+            "🔄 Uppdateringar\n"
+            "Uppdateringar av SEM levereras direkt via integrationen.\n\n"
+            "🔑 Användarkod\n"
             "Premiumfunktioner kräver användarkod. Ansök via Mitt system > "
-            "Köp användarkod. Alla nya användare får 30 dagars provperiod.\\n\\n"
+            "Köp användarkod. Alla nya användare får 30 dagars provperiod.\n\n"
             "⚠️ Home Assistant startas om automatiskt när du klickar på Bekräfta."
         )
 
