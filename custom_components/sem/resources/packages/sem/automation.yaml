@@ -22,6 +22,32 @@ automation:
       - action: homeassistant.reload_config_entry
         data:
           entry_id: "{{ states('input_text.sem_nordpool_entry_inofficial') }}"
+
+################################################################################
+  - alias: SEM - Graphical cost view - only one option can be selected at a time
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id:
+          - input_boolean.sem_cost_day
+          - input_boolean.sem_cost_week
+          - input_boolean.sem_cost_month
+          - input_boolean.sem_cost_year
+        to: "on"
+
+    actions:
+      - variables:
+          selected: "{{ trigger.entity_id }}"
+
+      - action: input_boolean.turn_off
+        target:
+          entity_id: >
+            {{ [
+              'input_boolean.sem_cost_day',
+              'input_boolean.sem_cost_week',
+              'input_boolean.sem_cost_month',
+              'input_boolean.sem_cost_year'
+            ] | reject('equalto', selected) | list }}
 ################################################################################
 
   - alias: SEM - Uppdatera installationsvärden
@@ -534,7 +560,7 @@ automation:
       - action: sem.set_battery_time_of_use_periods
         data:
           periods: "00:00-23:59/1234567/+"
-      - delay: 00:00:20
+      - delay: 00:00:10
       - action: select.select_option
         target:
           entity_id: select.sem_energy_system_sem_battery_working_mode
@@ -558,10 +584,6 @@ automation:
         event_type: timer.finished
         event_data:
           entity_id: timer.sem_manual_charge_time
-    condition: 
-      - condition: state
-        entity_id: binary_sensor.sem_available_control
-        state: "on"
     action:
       - action: timer.finish
         target:

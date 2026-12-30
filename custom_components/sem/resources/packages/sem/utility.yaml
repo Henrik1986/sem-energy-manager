@@ -1,40 +1,234 @@
 utility_meter:
-  
+
+############################BATTERY TO HOUSE##########################################  
+# BATTERY TO HOUSE KWH DAILY
+  sem_battery_to_house_energy_daily:
+    source: sensor.sem_battery_to_house_energy
+    cycle: daily
+    unique_id: sem_battery_to_house_energy_daily
+
+# BATTERY TO HOUSE KWH WEEKLY
+  sem_battery_to_house_energy_weekly:
+    source: sensor.sem_battery_to_house_energy
+    cycle: weekly
+    unique_id: sem_battery_to_house_energy_weekly
+
+# BATTERY TO HOUSE KWH MONTHLY
+  sem_battery_to_house_energy_monthly:
+    source: sensor.sem_battery_to_house_energy
+    cycle: monthly
+    unique_id: sem_battery_to_house_energy_monthly
+
+# BATTERY TO HOUSE KWH YEARLY
+  sem_battery_to_house_energy_yearly:
+    source: sensor.sem_battery_to_house_energy
+    cycle: yearly
+    unique_id: sem_battery_to_house_energy_yearly
+
+############################BATTERY DISCHARGE########################################## 
+# BATTERY DISCHARGE KWH DAILY
+  sem_battery_discharge_energy_daily:
+    source: sensor.sem_battery_discharge_energy
+    cycle: daily
+    unique_id: sem_battery_discharge_energy_daily
+
+# BATTERY DISCHARGE KWH WEEKLY
+  sem_battery_discharge_energy_weekly:
+    source: sensor.sem_battery_discharge_energy
+    cycle: weekly
+    unique_id: sem_battery_discharge_energy_weekly
+
+# BATTERY DISCHARGE KWH MONTHLY
+  sem_battery_discharge_energy_monthly:
+    source: sensor.sem_battery_discharge_energy
+    cycle: monthly
+    unique_id: sem_battery_discharge_energy_monthly
+
+# BATTERY DISCHARGE KWH YEARLY
+  sem_battery_discharge_energy_yearly:
+    source: sensor.sem_battery_discharge_energy
+    cycle: yearly
+    unique_id: sem_battery_discharge_energy_yearly
+
+############################BATTERY CHARGE########################################## 
+# BATTERY CHARGE KWH DAILY
+  sem_battery_charge_energy_daily:
+    source: sensor.sem_battery_charge_energy
+    cycle: daily
+    unique_id: sem_battery_charge_energy_daily
+
+# BATTERY CHARGE KWH WEEKLY
+  sem_battery_charge_energy_weekly:
+    source: sensor.sem_battery_charge_energy
+    cycle: weekly
+    unique_id: sem_battery_charge_energy_weekly
+
+# BATTERY CHARGE KWH MONTHLY
+  sem_battery_charge_energy_monthly:
+    source: sensor.sem_battery_charge_energy
+    cycle: monthly
+    unique_id: sem_battery_charge_energy_monthly
+
+# BATTERY CHARGE KWH YEARLY
+  sem_battery_charge_energy_yearly:
+    source: sensor.sem_battery_charge_energy
+    cycle: yearly
+    unique_id: sem_battery_charge_energy_yearly
+
+############################SOLAR PRODUCTION##########################################
 # SOLARPRODUCTION KWH DAILY
   sem_solar_production:
     source: sensor.sem_input_power_with_efficiency_loss_kW_tot
     cycle: daily
     unique_id: sem_solar_production
 
-# SOLAR SELF_USED
+# SOLARPRODUCTION KWH WEEKLY
+  sem_solar_production_weekly:
+    source: sensor.sem_input_power_with_efficiency_loss_kW_tot
+    cycle: weekly
+    unique_id: sem_solar_production_weekly
+
+# SOLARPRODUCTION KWH MONTHLY
+  sem_solar_production_monthly:
+    source: sensor.sem_input_power_with_efficiency_loss_kW_tot
+    cycle: monthly
+    unique_id: sem_solar_production_monthly
+
+# SOLARPRODUCTION KWH YEARLY
+  sem_solar_production_yearly:
+    source: sensor.sem_input_power_with_efficiency_loss_kW_tot
+    cycle: yearly
+    unique_id: sem_solar_production_yearly
+
+############################SOLAR SELFUSED##########################################
+# SOLAR SELFUSED KWH DAILY
   sem_solar_selfused:
     source: sensor.sem_consumed_solar_energy_today
     cycle: daily
     unique_id: sem_solar_self_used
 
+# SOLAR SELFUSED KWH WEEKLY
+  sem_solar_selfused_weekly:
+    source: sensor.sem_consumed_solar_energy_today
+    cycle: weekly
+    unique_id: sem_solar_self_used_weekly
+
+# SOLAR SELFUSED KWH MONTHLY
+  sem_solar_selfused_monthly:
+    source: sensor.sem_consumed_solar_energy_today
+    cycle: monthly
+    unique_id: sem_solar_self_used_monthly
+
+# SOLAR SELFUSED KWH YEARLY
+  sem_solar_selfused_yearly:
+    source: sensor.sem_consumed_solar_energy_today
+    cycle: yearly
+    unique_id: sem_solar_self_used_yearly
+    
+#################################EV###########################################
 # EV KWH DAILY
   sem_ev_charge:
     source: sensor.sem_ev_sensor_power_tot
     cycle: daily
     unique_id: sem_ev_charge
 
+# EV KWH WEEKLY
+  sem_ev_charge_weekly:
+    source: sensor.sem_ev_sensor_power_tot
+    cycle: weekly
+    unique_id: sem_ev_charge_weekly
+
+# EV KWH MONTHLY
+  sem_ev_charge_monthly:
+    source: sensor.sem_ev_sensor_power_tot
+    cycle: monthly
+    unique_id: sem_ev_charge_monthly
+
+# EV KWH YEARLY
+  sem_ev_charge_yearly:
+    source: sensor.sem_ev_sensor_power_tot
+    cycle: yearly
+    unique_id: sem_ev_charge_yearly
+
+###############################IMPORT#############################################
 # IMPORT KWH DAILY
   sem_import:
     source: sensor.sem_import_power_tot
     cycle: daily
     unique_id: sem_import
 
+# IMPORT KWH WEEKLY
+  sem_import_weekly:
+    source: sensor.sem_import_power_tot
+    cycle: weekly
+    unique_id: sem_import_weekly
+
+# IMPORT KWH MONTHLY
+  sem_import_monthly:
+    source: sensor.sem_import_power_tot
+    cycle: monthly
+    unique_id: sem_import_monthly
+
+# IMPORT KWH YEARLY
+  sem_import_yearly:
+    source: sensor.sem_import_power_tot
+    cycle: yearly
+    unique_id: sem_import_yearly
+
+#################################EXPORT###########################################
 # EXPORT KWH DAILY
   sem_export:
     source: sensor.sem_export_power_tot
     cycle: daily
     unique_id: sem_export
 
+# EXPORT KWH WEEKLY
+  sem_export_weekly:
+    source: sensor.sem_export_power_tot
+    cycle: weekly
+    unique_id: sem_export_weekly
+
+# EXPORT KWH MONTHLY
+  sem_export_monthly:
+    source: sensor.sem_export_power_tot
+    cycle: monthly
+    unique_id: sem_export_monthly
+
+# EXPORT KWH YEARLY
+  sem_export_yearly:
+    source: sensor.sem_export_power_tot
+    cycle: yearly
+    unique_id: sem_export_yearly
+
+#################################HOUSE###########################################
 # HOUSE KWH DAILY
   sem_house_kwh:
     source: sensor.sem_house_power_tot
     cycle: daily
     unique_id: sem_house_kwh
+
+# HOUSE KWH WEEKLY
+  sem_house_kwh_weekly:
+    source: sensor.sem_house_power_tot
+    cycle: weekly
+    unique_id: sem_house_kwh_weekly
+
+# HOUSE KWH MONTHLY
+  sem_house_kwh_monthly:
+    source: sensor.sem_house_power_tot
+    cycle: monthly
+    unique_id: sem_house_kwh_monthly
+
+# HOUSE KWH YEARLY
+  sem_house_kwh_yearly:
+    source: sensor.sem_house_power_tot
+    cycle: yearly
+    unique_id: sem_house_kwh_yearly
+
+
+
+
+
 
 
 
@@ -312,18 +506,7 @@ utility_meter:
     source: sensor.sem_solar_to_house_energy
     cycle: quarter-hourly
     unique_id: sem_solar_to_house_energy_quarter
-    
-  # BATTERY DISCHARGE KWH DAILY  
-  sem_battery_discharge_energy_daily:
-    source: sensor.sem_battery_discharge_energy
-    cycle: daily
-    unique_id: sem_battery_discharge_energy_daily
 
-  # BATTERY CHARGE KWH DAILY
-  sem_battery_charge_energy_daily:
-    source: sensor.sem_battery_charge_energy
-    cycle: daily
-    unique_id: sem_battery_charge_energy_daily
 
 #############GRAFER#############
 
@@ -342,7 +525,6 @@ utility_meter:
     cycle: daily
     unique_id: sem_solar_exported_energy_daily
 
-  sem_battery_to_house_energy_daily:
-    source: sensor.sem_battery_to_house_energy
-    cycle: daily
-    unique_id: sem_battery_to_house_energy_daily
+
+
+

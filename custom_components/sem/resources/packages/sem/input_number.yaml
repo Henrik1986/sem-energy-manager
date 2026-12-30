@@ -29,7 +29,6 @@ input_number:
 # PRICE LIMIT THAT MUST BE TRUE BEFORE EXPORT 
   sem_battery_charge_price:
     name: "Battery Charge Price Limit"
-    icon: mdi:currency-sek
     min: 0
     max: 10
     step: 0.1
@@ -39,7 +38,6 @@ input_number:
 # PRICE LIMIT FOR EXPORT 
   sem_expensive_electricity:
     name: "Expensive Electricity Threshold"
-    icon: mdi:currency-sek
     min: 0.0
     max: 10.0
     step: 0.1
@@ -49,7 +47,6 @@ input_number:
 # SETS PRICE THAT IS OK TO IMPORT FROM GRID AND DIACTIVATE BATTERY
   sem_low_price_threshold: 
     name: "Low Price Threshold"
-    icon: mdi:currency-sek
     min: 0.0
     max: 10.0
     step: 0.1

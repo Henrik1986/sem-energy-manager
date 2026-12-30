@@ -2,6 +2,47 @@ template:
   - sensor:
 
       ################################################## UI ##############################################
+
+# CALCULATES TOTAL COST INCLUDING EV CHARGING DAYLY
+      - name: "SEM Grid Net Cost Total Daily Ink EV"
+        unique_id: sem_grid_net_cost_total_daily_ink_ev
+        unit_of_measurement: "SEK"
+        state: >
+          {{ (
+            states('sensor.sem_grid_net_cost_meter_daily') | float(0) +
+            states('sensor.sem_ev_cost_meter_daily') | float(0)
+          ) | round(2) }}
+
+# CALCULATES TOTAL COST INCLUDING EV CHARGING WEEKLY
+      - name: "SEM Grid Net Cost Total Weekly Ink EV"
+        unique_id: sem_grid_net_cost_total_weekly_ink_ev
+        unit_of_measurement: "SEK"
+        state: >
+          {{ (
+            states('sensor.sem_grid_net_cost_meter_weekly') | float(0) +
+            states('sensor.sem_ev_cost_meter_weekly') | float(0)
+          ) | round(2) }}
+
+# CALCULATES TOTAL COST INCLUDING EV CHARGING MONTHLY
+      - name: "SEM Grid Net Cost Total Monthly Ink EV"
+        unique_id: sem_grid_net_cost_total_monthly_ink_ev
+        unit_of_measurement: "SEK"
+        state: >
+          {{ (
+            states('sensor.sem_grid_net_cost_meter_monthly') | float(0) +
+            states('sensor.sem_ev_cost_meter_monthly') | float(0)
+          ) | round(2) }}
+
+# CALCULATES TOTAL COST INCLUDING EV CHARGING YEARLY
+      - name: "SEM Grid Net Cost Total Yearly Ink EV"
+        unique_id: sem_grid_net_cost_total_yearly_ink_ev
+        unit_of_measurement: "SEK"
+        state: >
+          {{ (
+            states('sensor.sem_grid_net_cost_meter_yearly') | float(0) +
+            states('sensor.sem_ev_cost_meter_yearly') | float(0)
+          ) | round(2) }}
+
       # SHOW CHARGE DECISION 1A TO 2
       - name: "sem_charge_decision_1A"
         state: >
@@ -720,7 +761,7 @@ template:
           {% endmacro %}
 
           {% set solar = to_kw('sensor.sem_input_power_with_efficiency_loss_kw') | float(0) %}
-          {% set house = to_kw('sensor.sem_house_power_ev') | float(0) %}
+          {% set house = to_kw('sensor.sem_house_power') | float(0) %}
           {% set battery = to_kw('sensor.sem_energy_system_sem_battery_power') | float(0) %}
 
           {# Batteriets urladdning är negativ #}
@@ -1636,7 +1677,7 @@ template:
       # CALCULATES EXPORT THRESHOLD
       - name: sem_export_price_threshold
         unique_id: sem_export_price_threshold
-        unit_of_measurement: "kr/kWh"
+        unit_of_measurement: "SEK/kWh"
         state: >
           {% set solar =
             states('input_number.sem_battery_solar_kwh') | float(0) %}
@@ -4574,7 +4615,7 @@ template:
             {% elif override == 'Ladda ej' %}
               false
             {% else %}
-              {{ energy_needed > 0 and (morning_peak_profit or is_profitable) }}
+              {{ energy_needed > 1 and (morning_peak_profit or is_profitable) }}
             {% endif %}
 
       # SHOWS CHEAPEST CHARGING TIME IN APEX_CHART
@@ -6278,7 +6319,7 @@ template:
             {% elif override == 'Ladda ej' %}
               false
             {% else %}
-              {{ energy_needed > 0 and (afternoon_peak_profit or is_profitable) }}
+              {{ energy_needed > 1 and (afternoon_peak_profit or is_profitable) }}
             {% endif %}
 
       # SHOWS CHEAPEST CHARGING TIME IN APEX_CHART
@@ -9143,7 +9184,7 @@ template:
             - Discharge = on → säljer överskott från batteriet när det är lönsamt
             - EV_charging_protection = on → skyddar batteriet vid elbilsladdning genom att avaktivera urladdningen från batteriet
             - Battery_cheap_mode = on → sparar på batteriet (slitage) genom att avaktivera batteriets urladdning vid låga elpriser och använder elnätet istället
-            - Battery_save = on → sparar energi i batteriet inför pristoppar
+            - Battery_save = on → sparar energin i batteriet 
 
             ====================
             SVAR
@@ -9498,7 +9539,7 @@ template:
 
 
 
-  - triggers:
+  - trigger:
       # Första beräkningen när nattladdningen är klar
       - trigger: state
         entity_id: input_boolean.sem_interval_2
@@ -10046,7 +10087,7 @@ template:
               0
             {% endif %}
 
-  - triggers:
+  - trigger:
       # Första beräkningen när laddningen är klar
       - trigger: state
         entity_id: input_boolean.sem_interval_1a

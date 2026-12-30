@@ -34,11 +34,9 @@ input_button:
 
   sem_ev_charge_stop_1:
     name: Stoppa laddbox 1
-    icon: mdi:ev-station-off
 
   sem_ev_charge_stop_2:
     name: Stoppa laddbox 2
-    icon: mdi:ev-station-off
 
   sem_update_installation_values: 
     name: Update Installation Values
