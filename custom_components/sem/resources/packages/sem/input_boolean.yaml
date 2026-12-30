@@ -140,6 +140,24 @@ input_boolean:
 
   sem_settings_export:
     name: More settings export
+
+  sem_cost_day:
+    name: Cost day
+
+  sem_cost_week:
+    name: Cost week
+
+  sem_cost_month:
+    name: Cost month
+
+  sem_cost_year:
+    name: Cost year
+
+  sem_cost_total:
+    name: Cost total
+
+  sem_fast_config:
+    name: Fast config
 ############ZAPTEC#########################
   sem_ev_charger_1_charging_completed:
     name: SEM EV Charger 1 Charging Completed

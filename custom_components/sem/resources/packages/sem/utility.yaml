@@ -36,6 +36,18 @@ utility_meter:
     cycle: daily
     unique_id: sem_house_kwh
 
+  # BATTERY DISCHARGE KWH DAILY  
+  sem_battery_discharge_energy_daily:
+    source: sensor.sem_battery_discharge_energy
+    cycle: daily
+    unique_id: sem_battery_discharge_energy_daily
+
+  # BATTERY CHARGE KWH DAILY
+  sem_battery_charge_energy_daily:
+    source: sensor.sem_battery_charge_energy
+    cycle: daily
+    unique_id: sem_battery_charge_energy_daily
+
 
 
     
@@ -312,18 +324,7 @@ utility_meter:
     source: sensor.sem_solar_to_house_energy
     cycle: quarter-hourly
     unique_id: sem_solar_to_house_energy_quarter
-    
-  # BATTERY DISCHARGE KWH DAILY  
-  sem_battery_discharge_energy_daily:
-    source: sensor.sem_battery_discharge_energy
-    cycle: daily
-    unique_id: sem_battery_discharge_energy_daily
 
-  # BATTERY CHARGE KWH DAILY
-  sem_battery_charge_energy_daily:
-    source: sensor.sem_battery_charge_energy
-    cycle: daily
-    unique_id: sem_battery_charge_energy_daily
 
 #############GRAFER#############
 
