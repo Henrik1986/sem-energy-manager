@@ -111,7 +111,7 @@ views:
                     yaxis_id: right
                     name: Passerat
                     type: area
-                    color: '#9CA3AF'
+                    color: black
                     stroke_width: 0
                     show:
                       legend_value: false
@@ -140,7 +140,7 @@ views:
                     name: Batteridrift
                     yaxis_id: right
                     type: area
-                    color: '#06B6D4'
+                    color: indigo
                     stroke_width: 0
                     show:
                       legend_value: false
@@ -170,7 +170,7 @@ views:
                     name: Vänteläge
                     yaxis_id: right
                     type: area
-                    color: '#F59E0B'
+                    color: light-grey
                     stroke_width: 0
                     show:
                       legend_value: false
@@ -260,7 +260,7 @@ views:
                     name: Laddning
                     yaxis_id: right
                     type: area
-                    color: '#3B82F6'
+                    color: teal
                     stroke_width: 0
                     show:
                       legend_value: false
@@ -358,38 +358,6 @@ views:
                           data.push([end, 0]);
                         }
                       });
-
-                      return data;
-                  - entity: sensor.sem_energy_plan
-                    name: Planeras
-                    yaxis_id: left
-                    type: area
-                    color: '#EC4899'
-                    stroke_width: 0
-                    show:
-                      legend_value: false
-                      in_chart: false
-                    data_generator: |
-                      const data = [];
-
-                      // Grafen börjar vid dagens 00:00.
-                      // Morgondagen börjar 24 timmar efter grafens start.
-                      const tomorrowStart = new Date(start);
-
-                      tomorrowStart.setHours(
-                        tomorrowStart.getHours() + 24,
-                        0,
-                        0,
-                        0
-                      );
-
-                      // Använd grafens slut som slutpunkt.
-                      const tomorrowEnd = new Date(end);
-
-                      data.push([tomorrowStart.getTime(), 0]);
-                      data.push([tomorrowStart.getTime(), 1]);
-                      data.push([tomorrowEnd.getTime(), 1]);
-                      data.push([tomorrowEnd.getTime(), 0]);
 
                       return data;
                 apex_config:
@@ -562,7 +530,7 @@ views:
                     show:
                       legend_value: false
                       datalabels: false
-                      extremas: true
+                      extremas: false
                       in_brush: false
                       in_legend: false
                   - entity: sensor.sem_nordpool_active
@@ -631,33 +599,6 @@ views:
                       legend_value: false
                       datalabels: false
                       extremas: true
-                      in_brush: false
-                      in_legend: false
-                  - entity: sensor.sem_export_limit
-                    yaxis_id: charge/expensive
-                    name: Begränsar solexport
-                    opacity: 0.7
-                    color: pink
-                    type: area
-                    data_generator: |
-                      const data = [];
-                      const sensorData = entity.state.split(' - ');
-                      function parseLocalTime(str) {
-                        const parts = str.split(/[- :T]/).map(Number);
-                        const date = new Date(parts[0], parts[1] - 1, parts[2], parts[3], parts[4]);
-                        return date.getTime();
-                      }
-                      const startTime = parseLocalTime(sensorData[0]);
-                      const endTime = parseLocalTime(sensorData[1]);
-                      data.push([startTime, 0]);
-                      data.push([startTime, 0.12]);
-                      data.push([endTime, 0.12]);
-                      data.push([endTime, 0]);
-                      return data;
-                    show:
-                      legend_value: false
-                      datalabels: false
-                      extremas: false
                       in_brush: false
                       in_legend: false
             grid_options:
@@ -1021,7 +962,11 @@ views:
             background_update: false
             width_desktop: 600px
             close_action:
-              navigation_path: '#settings'
+              action: perform-action
+              perform_action: input_boolean.turn_off
+              target:
+                entity_id: input_boolean.sem_fast_config
+              data: {}
             button_type: name
             sub_button:
               main: []
@@ -1228,37 +1173,6 @@ views:
                       **⚠️ VARNING!**
 
                       Detta är ett hobbyprojekt – använd på eget ansvar.
-              - type: custom:vertical-stack-in-card
-                cards:
-                  - type: heading
-                    icon: mdi:creation
-                    heading: 'Snabbkonfiguration '
-                    heading_style: subtitle
-                  - type: markdown
-                    content: >-
-                      Du kan låta systemet automatisera stora delar av
-                      konfigurationen. Det är dock viktigt att du som användare
-                      går igenom inställningarna och gör eventuella justeringar
-                      utifrån dina egna behov.
-
-
-                      ⚠️ **Observera!**  
-
-                      När systemet automatiskt fyller i konfigurationen hämtas
-                      aktuella värden från dina integrerade system. Har du redan
-                      fyllt i konfiguration kommer dina inställningar att
-                      skrivas över. 
-                  - type: entities
-                    entities:
-                      - entity: input_button.sem_update_installation_values
-                        icon: mdi:creation
-                        name: 'Kör snabbkonfiguration '
-                  - type: markdown
-                    content: >-
-                      **Status:** {% set status =
-                      states('input_text.sem_installation_status') %}{% if
-                      status not in ['', 'unknown', 'unavailable'] %}{{ status
-                      }}{% endif %}
               - type: custom:bubble-card
                 card_type: sub-buttons
                 sub_button:
@@ -1270,21 +1184,86 @@ views:
                       tap_action:
                         action: navigate
                         navigation_path: '#config_2'
-                      icon: mdi:arrow-right-thick
-                      show_state: false
+                      icon: mdi:cog-play
                       force_icon: false
                       fill_width: true
-                      content_layout: icon-bottom
+                      content_layout: icon-left
                       custom_height: 60
+                      state_background: true
+                      show_background: false
                 rows: 1.313
-                hide_main_background: false
+                hide_main_background: true
                 footer_mode: false
                 footer_full_width: false
+                card_layout: normal
                 styles: |-
                   styles: |
                     * { 
                       font-size: 15px !important;
                     }
+              - type: custom:vertical-stack-in-card
+                cards:
+                  - type: custom:bubble-card
+                    card_type: sub-buttons
+                    sub_button:
+                      bottom:
+                        - entity: input_boolean.sem_fast_config
+                          name: Snabbkonfiguration
+                          show_name: true
+                          icon: mdi:message-cog-outline
+                          show_background: false
+                          tap_action:
+                            action: toggle
+                    rows: 0.938
+                    hide_main_background: true
+                  - type: conditional
+                    conditions:
+                      - condition: state
+                        entity_id: input_boolean.sem_fast_config
+                        state:
+                          - 'on'
+                    card:
+                      type: custom:vertical-stack-in-card
+                      cards:
+                        - type: markdown
+                          content: >-
+                            Du kan låta systemet automatisera stora delar av
+                            konfigurationen. Det är dock viktigt att du som
+                            användare går igenom inställningarna och gör
+                            eventuella justeringar utifrån dina egna behov.
+
+
+                            ⚠️ **Observera!**  
+
+                            När systemet automatiskt fyller i konfigurationen
+                            hämtas aktuella värden från dina integrerade system.
+                            Har du redan fyllt i konfiguration kommer dina
+                            inställningar att skrivas över. 
+                        - type: custom:bubble-card
+                          card_type: sub-buttons
+                          sub_button:
+                            bottom:
+                              - entity: input_button.sem_update_installation_values
+                                name: Kör
+                                show_name: true
+                                icon: mdi:creation-outline
+                                show_background: true
+                                tap_action:
+                                  action: perform-action
+                                  perform_action: input_button.press
+                                  target:
+                                    entity_id: input_button.sem_update_installation_values
+                                  data: {}
+                          rows: 0.938
+                          hide_main_background: true
+                          card_layout: normal
+                        - type: markdown
+                          content: >-
+                            **Status:** {% set status =
+                            states('input_text.sem_installation_status') %}{% if
+                            status not in ['', 'unknown', 'unavailable'] %}{{
+                            status }}{% endif %}
+            rows: 1
           - type: custom:bubble-card
             card_type: pop-up
             hash: '#config_2'
@@ -1340,7 +1319,7 @@ views:
                         icon: mdi:white-balance-sunny
                       - entity: input_number.sem_max_charge_power_window_2
                         name: Under natten
-                        icon: phu:scene-nightlight
+                        icon: mdi:weather-night
                       - entity: input_number.sem_max_charge_manual_charging
                         icon: mdi:battery-plus-variant
                         name: Manuell laddning
@@ -1647,7 +1626,7 @@ views:
                   - type: markdown
                     content: |
                       <center> 1 av 4 </center>
-            rows: 1
+            rows: 0.891
           - type: custom:bubble-card
             card_type: pop-up
             hash: '#config_3'
@@ -3781,7 +3760,7 @@ views:
                       tap_action:
                         action: none
                       entity: sensor.sem_input_power_with_efficiency_loss_kw
-                      state_background: false
+                      state_background: true
                       hold_action:
                         action: more-info
                       content_layout: icon-left
@@ -3791,7 +3770,7 @@ views:
                       tap_action:
                         action: none
                       entity: sensor.sem_energy_system_sem_battery_power
-                      state_background: false
+                      state_background: true
                       hold_action:
                         action: more-info
                       content_layout: icon-left
@@ -3802,7 +3781,7 @@ views:
                       tap_action:
                         action: none
                       entity: sensor.sem_energy_system_sem_power_meter_active_power
-                      state_background: false
+                      state_background: true
                       hold_action:
                         action: more-info
                       content_layout: icon-left
@@ -3812,11 +3791,6 @@ views:
                 hide_main_background: true
               - type: custom:vertical-stack-in-card
                 cards:
-                  - type: heading
-                    icon: mdi:flash
-                    heading_style: subtitle
-                    heading: Energi
-                    badges: []
                   - type: energy-date-selection
                     vertical_opening_direction: auto
                     opening_direction: auto
@@ -3828,11 +3802,13 @@ views:
                         name: Solceller
                         color: primary
                       - entity: sensor.sem_import
-                        name: Elnät
+                        name: Elnätet
                         color: red
-                      - entity: sensor.sem_battery_to_house_energy
-                        name: Batteri
-                        color: blue
+                      - entity: sensor.sem_battery_to_house_energy_daily
+                        name: Batteriet
+                      - entity: sensor.sem_ev_charge
+                        name: Laddbox
+                        color: teal
                     days_to_show: 1
                     period: hour
                     chart_type: bar-stack
@@ -3843,41 +3819,78 @@ views:
                     logarithmic_scale: false
                     energy_date_selection: true
                     collection_key: energy_sem_grid
-              - type: tile
-                entity: sensor.sem_self_sufficiency
-                name: Självförsörjning
-                icon: mdi:home-analytics
-                color: green
-                vertical: false
-                tap_action:
-                  action: none
-                features:
-                  - type: bar-gauge
-                features_position: inline
-              - type: custom:vertical-stack-in-card
-                cards:
                   - type: heading
                     icon: mdi:calendar-today
                     heading: Idag
                     heading_style: subtitle
-                  - type: tile
-                    entity: sensor.sem_import
-                    name: Köpt
-                    icon: mdi:transmission-tower-import
-                    vertical: false
-                    features_position: bottom
-                  - type: tile
-                    entity: sensor.sem_export
-                    name: Sålt
-                    icon: mdi:transmission-tower-export
-                    vertical: false
-                    features_position: bottom
-                  - type: tile
-                    entity: sensor.sem_battery_charge_energy_graph_daily
-                    name: Laddat
-                    icon: mdi:battery-charging-70
-                    vertical: false
-                    features_position: bottom
+                  - type: custom:bubble-card
+                    card_type: sub-buttons
+                    sub_button:
+                      bottom:
+                        - visibility: []
+                          entity: sensor.sem_solar_selfused
+                          show_name: true
+                          icon: mdi:solar-power
+                          show_background: false
+                          state_background: true
+                          sub_button_type: default
+                          name: Solceller
+                          tap_action:
+                            action: none
+                          show_icon: true
+                          scrolling_effect: true
+                          content_layout: icon-left
+                          state_content: state
+                        - visibility: []
+                          entity: sensor.sem_import
+                          show_name: true
+                          icon: mdi:transmission-tower-import
+                          show_background: false
+                          state_background: true
+                          sub_button_type: default
+                          name: Elnätet
+                          tap_action:
+                            action: none
+                          show_icon: true
+                          scrolling_effect: true
+                          content_layout: icon-left
+                          state_content: state
+                    rows: 0.938
+                    hide_main_background: true
+                  - type: custom:bubble-card
+                    card_type: sub-buttons
+                    sub_button:
+                      bottom:
+                        - visibility: []
+                          entity: sensor.sem_battery_to_house_energy_daily
+                          show_name: true
+                          icon: mdi:battery
+                          show_background: false
+                          state_background: true
+                          sub_button_type: default
+                          name: Batteriet
+                          tap_action:
+                            action: none
+                          show_icon: true
+                          scrolling_effect: true
+                          content_layout: icon-left
+                          state_content: state
+                        - visibility: []
+                          entity: sensor.sem_ev_charge
+                          show_name: true
+                          icon: mdi:ev-plug-type2
+                          show_background: false
+                          state_background: true
+                          sub_button_type: default
+                          name: Laddbox
+                          tap_action:
+                            action: none
+                          show_icon: true
+                          scrolling_effect: true
+                          content_layout: icon-left
+                          state_content: state
+                    rows: 0.938
+                    hide_main_background: true
                   - type: conditional
                     conditions:
                       - condition: state
@@ -3931,7 +3944,18 @@ views:
                           entity: input_boolean.sem_house_more_info
                     rows: 0.938
                     hide_main_background: true
-            rows: 0.891
+              - type: tile
+                entity: sensor.sem_self_sufficiency
+                name: Självförsörjning
+                icon: mdi:home-analytics
+                color: green
+                vertical: false
+                tap_action:
+                  action: none
+                features:
+                  - type: bar-gauge
+                features_position: inline
+            rows: 1
             close_action:
               action: perform-action
               perform_action: input_boolean.turn_off
@@ -5576,8 +5600,9 @@ views:
                       entity: input_boolean.sem_manual_charge
                       name: Ladda nu
                       icon: mdi:play
+                      color: green
                       show_entity_picture: false
-                      hide_state: false
+                      hide_state: true
                       vertical: true
                       tap_action:
                         action: toggle
@@ -5624,7 +5649,7 @@ views:
                         ditt system**. På hemskärmens kan du se om den smarta
                         funktionen är aktiv. 
                       text_only: true
-            rows: 1
+            rows: 0.891
             close_action:
               action: perform-action
               perform_action: input_boolean.turn_off
@@ -6098,7 +6123,7 @@ views:
                       label: NU
                       color: red
                     series:
-                      - entity: sensor.solar_forecast_west
+                      - entity: sensor.sem_solar_forecast
                         yaxis_id: solar_power
                         data_generator: |
                           return entity.attributes.west.watts.map((entry) => {
@@ -6116,7 +6141,7 @@ views:
                             color: '#ffeb3b'
                           - value: 15
                             color: '#fbc02d'
-                      - entity: sensor.nordpool_kwh_se4_sek_1_10_0
+                      - entity: sensor.sem_nordpool_active
                         yaxis_id: spotpris
                         type: area
                         name: Idag
@@ -6151,7 +6176,7 @@ views:
                           extremas: true
                           in_brush: false
                           in_legend: false
-                      - entity: sensor.nordpool_kwh_se4_sek_1_10_0
+                      - entity: sensor.sem_nordpool_active
                         yaxis_id: spotpris
                         name: Imorgon
                         type: area
@@ -6373,7 +6398,8 @@ views:
                       Det innebär att systemet automatiskt justerar sig för att
                       utnyttja batteriet så effektivt som möjligt. Systemet
                       prioterar alltid pristopparna först (se pristoppar i
-                      grafen ovan)
+                      grafen ovan). Därtill säkerställer systemet att endast
+                      använda batteriet om det är lönsamt. 
 
 
                       🚗**Skydd vid elbilsladdning**
@@ -8868,7 +8894,7 @@ views:
               - type: heading
                 icon: mdi:finance
                 heading_style: title
-                heading: Kostnad (BETA)
+                heading: Kostnad
               - type: custom:bubble-card
                 card_type: sub-buttons
                 sub_button:
@@ -8882,22 +8908,564 @@ views:
                       force_icon: true
                       tap_action:
                         action: none
-                      state_background: false
+                      state_background: true
                       name: Aktuell kostnad
                 rows: 0.938
                 hide_main_background: true
                 footer_mode: false
-              - type: markdown
-                content: >-
-                  Nedan visas den totala nettokostnaden för elen, där både
-                  kostnaden för köpt el och intäkten från såld el ingår.
-                  Beräkningen baseras på de värden du har angett i systemet och
-                  tar inte hänsyn till eventuell abonnemangskostnad hos din
-                  elleverantör.
-              - type: heading
-                icon: mdi:apps
-                heading: Översikt
-                heading_style: subtitle
+              - type: conditional
+                conditions:
+                  - condition: state
+                    entity_id: input_boolean.sem_cost_day
+                    state:
+                      - Idag
+                      - 'on'
+                card:
+                  type: custom:vertical-stack-in-card
+                  cards:
+                    - type: heading
+                      icon: mdi:calendar-search
+                      heading_style: subtitle
+                      heading: Dag
+                    - type: energy-date-selection
+                      vertical_opening_direction: auto
+                      opening_direction: auto
+                      disable_compare: false
+                      collection_key: energy_sem_cost_day
+                    - type: conditional
+                      conditions:
+                        - condition: state
+                          entity_id: input_boolean.sem_ink_ev
+                          state:
+                            - 'off'
+                      card:
+                        type: custom:vertical-stack-in-card
+                        cards:
+                          - type: statistics-graph
+                            entities:
+                              - entity: sensor.sem_grid_net_cost_meter_daily
+                                name: Med systemet
+                                color: blue
+                              - entity: sensor.sem_extra_cost_meter_daily
+                                name: Utan systemet
+                                color: light-grey
+                            days_to_show: 1
+                            period: hour
+                            chart_type: bar-stack
+                            stat_types:
+                              - change
+                            hide_legend: false
+                            expand_legend: false
+                            logarithmic_scale: false
+                            min_y_axis: 0
+                            fit_y_data: false
+                            energy_date_selection: true
+                            collection_key: energy_sem_cost_day
+                          - type: custom:bubble-card
+                            card_type: sub-buttons
+                            sub_button:
+                              bottom:
+                                - visibility: []
+                                  entity: sensor.sem_grid_net_cost_meter_daily
+                                  show_name: true
+                                  icon: mdi:finance
+                                  show_background: true
+                                  state_background: false
+                                  sub_button_type: default
+                                  name: >-
+                                    {{ ['Måndag', 'Tisdag', 'Onsdag', 'Torsdag',
+                                    'Fredag', 'Lördag',
+                                    'Söndag'][now().weekday()] }}
+                                  tap_action:
+                                    action: none
+                                  show_icon: true
+                                  scrolling_effect: true
+                                  content_layout: icon-left
+                                  state_content: state
+                                  fill_width: true
+                            rows: 0.938
+                            hide_main_background: true
+                            footer_mode: false
+                    - type: conditional
+                      conditions:
+                        - condition: state
+                          entity_id: input_boolean.sem_ink_ev
+                          state:
+                            - 'on'
+                      card:
+                        type: custom:vertical-stack-in-card
+                        cards:
+                          - type: statistics-graph
+                            entities:
+                              - entity: sensor.sem_ev_cost_meter_daily
+                                name: Laddbox
+                                color: teal
+                              - entity: sensor.sem_grid_net_cost_meter_daily
+                                name: Med systemet
+                                color: blue
+                              - entity: sensor.sem_extra_cost_meter_daily
+                                name: Utan systemet
+                                color: light-grey
+                            days_to_show: 1
+                            period: hour
+                            chart_type: bar-stack
+                            stat_types:
+                              - change
+                            hide_legend: false
+                            expand_legend: false
+                            logarithmic_scale: false
+                            min_y_axis: 0
+                            fit_y_data: false
+                            energy_date_selection: true
+                            collection_key: energy_sem_cost_day
+                          - type: custom:bubble-card
+                            card_type: sub-buttons
+                            sub_button:
+                              bottom:
+                                - visibility: []
+                                  entity: sensor.sem_grid_net_cost_total_daily_ink_ev
+                                  show_name: true
+                                  icon: mdi:finance
+                                  show_background: true
+                                  state_background: false
+                                  sub_button_type: default
+                                  name: >-
+                                    {{ ['Måndag', 'Tisdag', 'Onsdag', 'Torsdag',
+                                    'Fredag', 'Lördag',
+                                    'Söndag'][now().weekday()] }}
+                                  tap_action:
+                                    action: none
+                                  show_icon: true
+                                  scrolling_effect: true
+                                  content_layout: icon-left
+                                  state_content: state
+                                  fill_width: true
+                            rows: 0.938
+                            hide_main_background: true
+                            footer_mode: false
+                    - type: markdown
+                      content: >-
+                        ℹ️**Information** 
+
+                        Grafen visar den faktiska kostnaden med systemet. Den
+                        grå delen av stapeln visar hur mycket högre kostnaden
+                        hade varit utan solceller, batteri och smart styrning.
+                        Grafen uppdateras varje timme.
+
+
+                        Använd pilarna uppe till höger för att växla mellan
+                        veckor. Om grafen inte visar kostnaden för en vecka kan
+                        du justera detta genom att klicka på kalendern uppe till
+                        vänster.
+              - type: conditional
+                conditions:
+                  - condition: state
+                    entity_id: input_boolean.sem_cost_week
+                    state:
+                      - Vecka
+                      - 'on'
+                card:
+                  type: custom:vertical-stack-in-card
+                  cards:
+                    - type: heading
+                      icon: mdi:calendar-search
+                      heading_style: subtitle
+                      heading: Vecka
+                    - type: energy-date-selection
+                      vertical_opening_direction: auto
+                      opening_direction: auto
+                      disable_compare: false
+                      collection_key: energy_sem_earning_week
+                    - type: conditional
+                      conditions:
+                        - condition: state
+                          entity_id: input_boolean.sem_ink_ev
+                          state:
+                            - 'on'
+                      card:
+                        type: custom:vertical-stack-in-card
+                        cards:
+                          - type: statistics-graph
+                            entities:
+                              - entity: sensor.sem_ev_cost_meter_weekly
+                                name: Laddbox
+                                color: teal
+                              - entity: sensor.sem_grid_net_cost_meter_weekly
+                                name: Med systemet
+                                color: blue
+                              - entity: sensor.sem_extra_cost_meter_weekly
+                                name: Utan systemet
+                                color: light-grey
+                            period: day
+                            chart_type: bar-stack
+                            stat_types:
+                              - change
+                            hide_legend: false
+                            min_y_axis: 0
+                            energy_date_selection: true
+                            collection_key: energy_sem_earning_week
+                          - type: custom:bubble-card
+                            card_type: sub-buttons
+                            sub_button:
+                              bottom:
+                                - visibility: []
+                                  entity: sensor.sem_grid_net_cost_total_weekly_ink_ev
+                                  show_name: true
+                                  icon: mdi:finance
+                                  show_background: true
+                                  state_background: false
+                                  sub_button_type: default
+                                  name: Vecka {{ now().isocalendar()[1] }}
+                                  tap_action:
+                                    action: none
+                                  show_icon: true
+                                  scrolling_effect: true
+                                  content_layout: icon-left
+                                  state_content: state
+                                  fill_width: true
+                            rows: 0.938
+                            hide_main_background: true
+                            footer_mode: false
+                    - type: conditional
+                      conditions:
+                        - condition: state
+                          entity_id: input_boolean.sem_ink_ev
+                          state:
+                            - 'off'
+                      card:
+                        type: custom:vertical-stack-in-card
+                        cards:
+                          - type: statistics-graph
+                            entities:
+                              - entity: sensor.sem_grid_net_cost_meter_weekly
+                                name: Med systemet
+                                color: blue
+                              - entity: sensor.sem_extra_cost_meter_weekly
+                                name: Utan systemet
+                                color: light-grey
+                            period: day
+                            chart_type: bar-stack
+                            stat_types:
+                              - change
+                            hide_legend: false
+                            min_y_axis: 0
+                            energy_date_selection: true
+                            collection_key: energy_sem_earning_week
+                          - type: custom:bubble-card
+                            card_type: sub-buttons
+                            sub_button:
+                              bottom:
+                                - visibility: []
+                                  entity: sensor.sem_grid_net_cost_meter_weekly
+                                  show_name: true
+                                  icon: mdi:finance
+                                  show_background: true
+                                  state_background: false
+                                  sub_button_type: default
+                                  name: Vecka {{ now().isocalendar()[1] }}
+                                  tap_action:
+                                    action: none
+                                  show_icon: true
+                                  scrolling_effect: true
+                                  content_layout: icon-left
+                                  state_content: state
+                                  fill_width: true
+                            rows: 0.938
+                            hide_main_background: true
+                            footer_mode: false
+                    - type: markdown
+                      content: >-
+                        ℹ️**Information** 
+
+                        Grafen visar kostnaden för att köra med systemet. Den
+                        gråa toppen på stapeln visar den extra kostnad du hade
+                        haft om du inte använde systemet - alltså vad det hade
+                        kostat utöver dagens kostnad utan solceller, batteri och
+                        smart styrning. Grafen uppdateras timvis. 
+
+
+                        Klicka på pilarna uppe till höger för att växla mellan
+                        veckor. Om grafen inte visar en vecka behöver du justera
+                        grafen genom att klicka på kalendern uppe till vänster. 
+              - type: conditional
+                conditions:
+                  - condition: state
+                    entity_id: input_boolean.sem_cost_month
+                    state:
+                      - Månad
+                      - 'on'
+                card:
+                  type: custom:vertical-stack-in-card
+                  cards:
+                    - type: heading
+                      icon: mdi:calendar-search
+                      heading_style: subtitle
+                      heading: Månad
+                    - type: energy-date-selection
+                      vertical_opening_direction: auto
+                      opening_direction: auto
+                      disable_compare: false
+                      collection_key: energy_sem_earning_month
+                    - type: conditional
+                      conditions:
+                        - condition: state
+                          entity_id: input_boolean.sem_ink_ev
+                          state:
+                            - 'on'
+                      card:
+                        type: custom:vertical-stack-in-card
+                        cards:
+                          - type: statistics-graph
+                            entities:
+                              - entity: sensor.sem_ev_cost_meter_monthly
+                                name: Laddbox
+                                color: teal
+                              - entity: sensor.sem_grid_net_cost_meter_monthly
+                                name: Med systemet
+                                color: blue
+                              - entity: sensor.sem_extra_cost_meter_monthly
+                                name: Utan systemet
+                                color: light-grey
+                            period: week
+                            chart_type: bar-stack
+                            stat_types:
+                              - change
+                            hide_legend: false
+                            min_y_axis: 0
+                            energy_date_selection: true
+                            collection_key: energy_sem_earning_month
+                          - type: custom:bubble-card
+                            card_type: sub-buttons
+                            sub_button:
+                              bottom:
+                                - visibility: []
+                                  entity: sensor.sem_grid_net_cost_total_monthly_ink_ev
+                                  show_name: true
+                                  icon: mdi:finance
+                                  show_background: true
+                                  state_background: false
+                                  sub_button_type: default
+                                  name: >-
+                                    {{ now().strftime('%B') | replace('January',
+                                    'Januari') | replace('February', 'Februari')
+                                    | replace('March', 'Mars') |
+                                    replace('April', 'April') | replace('May',
+                                    'Maj') | replace('June', 'Juni') |
+                                    replace('July', 'Juli') | replace('August',
+                                    'Augusti') | replace('September',
+                                    'September') | replace('October', 'Oktober')
+                                    | replace('November', 'November') |
+                                    replace('December', 'December') }}
+                                  tap_action:
+                                    action: none
+                                  show_icon: true
+                                  scrolling_effect: true
+                                  content_layout: icon-left
+                                  state_content: state
+                                  fill_width: true
+                            rows: 0.938
+                            hide_main_background: true
+                            footer_mode: false
+                    - type: conditional
+                      conditions:
+                        - condition: state
+                          entity_id: input_boolean.sem_ink_ev
+                          state:
+                            - 'off'
+                      card:
+                        type: custom:vertical-stack-in-card
+                        cards:
+                          - type: statistics-graph
+                            entities:
+                              - entity: sensor.sem_grid_net_cost_meter_monthly
+                                name: Med systemet
+                                color: blue
+                              - entity: sensor.sem_extra_cost_meter_monthly
+                                name: Utan systemet
+                                color: light-grey
+                            period: week
+                            chart_type: bar-stack
+                            stat_types:
+                              - change
+                            hide_legend: false
+                            min_y_axis: 0
+                            energy_date_selection: true
+                            collection_key: energy_sem_earning_month
+                          - type: custom:bubble-card
+                            card_type: sub-buttons
+                            sub_button:
+                              bottom:
+                                - visibility: []
+                                  entity: sensor.sem_grid_net_cost_meter_monthly
+                                  show_name: true
+                                  icon: mdi:finance
+                                  show_background: true
+                                  state_background: false
+                                  sub_button_type: default
+                                  name: >-
+                                    {{ now().strftime('%B') | replace('January',
+                                    'Januari') | replace('February', 'Februari')
+                                    | replace('March', 'Mars') |
+                                    replace('April', 'April') | replace('May',
+                                    'Maj') | replace('June', 'Juni') |
+                                    replace('July', 'Juli') | replace('August',
+                                    'Augusti') | replace('September',
+                                    'September') | replace('October', 'Oktober')
+                                    | replace('November', 'November') |
+                                    replace('December', 'December') }}
+                                  tap_action:
+                                    action: none
+                                  show_icon: true
+                                  scrolling_effect: true
+                                  content_layout: icon-left
+                                  state_content: state
+                                  fill_width: true
+                            rows: 0.938
+                            hide_main_background: true
+                            footer_mode: false
+                    - type: markdown
+                      content: >-
+                        ℹ️**Information** 
+
+                        Grafen visar den faktiska kostnaden med systemet. Den
+                        grå delen av stapeln visar hur mycket högre kostnaden
+                        hade varit utan solceller, batteri och smart styrning.
+                        Grafen uppdateras varje timme.
+
+
+                        Använd pilarna uppe till höger för att växla mellan
+                        månader. Om grafen inte visar kostnaden för en månad kan
+                        du justera detta genom att klicka på kalendern uppe till
+                        vänster.
+              - type: conditional
+                conditions:
+                  - condition: state
+                    entity_id: input_boolean.sem_cost_year
+                    state:
+                      - År
+                      - 'on'
+                card:
+                  type: custom:vertical-stack-in-card
+                  cards:
+                    - type: heading
+                      icon: mdi:calendar-search
+                      heading_style: subtitle
+                      heading: År
+                    - type: energy-date-selection
+                      vertical_opening_direction: auto
+                      opening_direction: auto
+                      disable_compare: false
+                      collection_key: energy_sem_earning_year
+                    - type: conditional
+                      conditions:
+                        - condition: state
+                          entity_id: input_boolean.sem_ink_ev
+                          state:
+                            - 'on'
+                      card:
+                        type: custom:vertical-stack-in-card
+                        cards:
+                          - type: statistics-graph
+                            entities:
+                              - entity: sensor.sem_ev_cost_meter_yearly
+                                name: Laddbox
+                                color: teal
+                              - entity: sensor.sem_grid_net_cost_meter_yearly
+                                name: Med systemet
+                                color: blue
+                              - entity: sensor.sem_extra_cost_meter_yearly
+                                name: Utan systemet
+                                color: light-grey
+                            period: month
+                            chart_type: bar-stack
+                            stat_types:
+                              - change
+                            hide_legend: false
+                            min_y_axis: 0
+                            energy_date_selection: true
+                            collection_key: energy_sem_earning_year
+                          - type: custom:bubble-card
+                            card_type: sub-buttons
+                            sub_button:
+                              bottom:
+                                - visibility: []
+                                  entity: sensor.sem_grid_net_cost_total_yearly_ink_ev
+                                  show_name: true
+                                  icon: mdi:finance
+                                  show_background: true
+                                  state_background: false
+                                  sub_button_type: default
+                                  name: '{{ now().year }}'
+                                  tap_action:
+                                    action: none
+                                  show_icon: true
+                                  scrolling_effect: true
+                                  content_layout: icon-left
+                                  state_content: state
+                                  fill_width: true
+                            rows: 0.938
+                            hide_main_background: true
+                            footer_mode: false
+                    - type: conditional
+                      conditions:
+                        - condition: state
+                          entity_id: input_boolean.sem_ink_ev
+                          state:
+                            - 'off'
+                      card:
+                        type: custom:vertical-stack-in-card
+                        cards:
+                          - type: statistics-graph
+                            entities:
+                              - entity: sensor.sem_grid_net_cost_meter_yearly
+                                name: Med systemet
+                                color: blue
+                              - entity: sensor.sem_extra_cost_meter_yearly
+                                name: Utan systemet
+                                color: light-grey
+                            period: month
+                            chart_type: bar-stack
+                            stat_types:
+                              - change
+                            hide_legend: false
+                            min_y_axis: 0
+                            energy_date_selection: true
+                            collection_key: energy_sem_earning_year
+                          - type: custom:bubble-card
+                            card_type: sub-buttons
+                            sub_button:
+                              bottom:
+                                - visibility: []
+                                  entity: sensor.sem_grid_net_cost_meter_yearly
+                                  show_name: true
+                                  icon: mdi:finance
+                                  show_background: true
+                                  state_background: false
+                                  sub_button_type: default
+                                  name: '{{ now().year }}'
+                                  tap_action:
+                                    action: none
+                                  show_icon: true
+                                  scrolling_effect: true
+                                  content_layout: icon-left
+                                  state_content: state
+                                  fill_width: true
+                            rows: 0.938
+                            hide_main_background: true
+                            footer_mode: false
+                    - type: markdown
+                      content: >-
+                        ℹ️**Information** 
+
+                        Grafen visar den faktiska kostnaden med systemet. Den
+                        grå delen av stapeln visar hur mycket högre kostnaden
+                        hade varit utan solceller, batteri och smart styrning.
+                        Grafen uppdateras varje timme.
+
+
+                        Använd pilarna uppe till höger för att växla mellan år.
+                        Om grafen inte visar kostnaden för ett år kan du justera
+                        detta genom att klicka på kalendern uppe till vänster.
               - type: custom:vertical-stack-in-card
                 cards:
                   - type: conditional
@@ -8909,6 +9477,10 @@ views:
                     card:
                       type: custom:vertical-stack-in-card
                       cards:
+                        - type: heading
+                          icon: mdi:finance
+                          heading: Detaljerad vy
+                          heading_style: subtitle
                         - type: markdown
                           content: |
                             <table role="presentation" width="100%">
@@ -8963,6 +9535,10 @@ views:
                     card:
                       type: custom:vertical-stack-in-card
                       cards:
+                        - type: heading
+                          icon: mdi:finance
+                          heading: Detaljerad vy
+                          heading_style: subtitle
                         - type: markdown
                           content: >
                             <table role="presentation" width="100%">
@@ -9020,369 +9596,171 @@ views:
                             ℹ️ Tabellen jämför elkostnaden **med** solceller,
                             batteri och smart energistyrning med den beräknade
                             kostnaden **utan** solceller och batteri.
-                  - type: conditional
-                    conditions:
-                      - condition: state
-                        entity_id: input_boolean.sem_ev_wallbox_single
-                        state:
-                          - 'on'
-                    card:
-                      type: entities
-                      entities:
-                        - entity: input_boolean.sem_ink_ev
-                          color: green
-                          name: Ink. laddbox
-                          icon: mdi:ev-plug-type2
-              - type: conditional
-                conditions:
+                visibility:
                   - condition: state
-                    entity: input_select.sem_earnings
-                    state: Idag
-                card:
-                  type: custom:vertical-stack-in-card
-                  cards:
-                    - type: heading
-                      icon: mdi:calendar-search
-                      heading_style: subtitle
-                      heading: Dag
-                    - type: energy-date-selection
-                      vertical_opening_direction: auto
-                      opening_direction: auto
-                      disable_compare: false
-                      collection_key: energy_sem_cost_day
-                    - type: conditional
-                      conditions:
-                        - condition: state
-                          entity_id: input_boolean.sem_ink_ev
-                          state:
-                            - 'off'
-                      card:
-                        type: statistics-graph
-                        entities:
-                          - entity: sensor.sem_grid_net_cost_meter_daily
-                            name: Med systemet
-                            color: blue
-                          - entity: sensor.sem_extra_cost_meter_daily
-                            name: Utan systemet
-                            color: light-grey
-                        days_to_show: 1
-                        period: hour
-                        chart_type: bar-stack
-                        stat_types:
-                          - change
-                        hide_legend: false
-                        expand_legend: false
-                        logarithmic_scale: false
-                        min_y_axis: 0
-                        fit_y_data: false
-                        energy_date_selection: true
-                        collection_key: energy_sem_cost_day
-                    - type: conditional
-                      conditions:
-                        - condition: state
-                          entity_id: input_boolean.sem_ink_ev
-                          state:
-                            - 'on'
-                      card:
-                        type: statistics-graph
-                        entities:
-                          - entity: sensor.sem_ev_cost_meter_daily
-                            name: Laddbox
-                            color: teal
-                          - entity: sensor.sem_grid_net_cost_meter_daily
-                            name: Med systemet
-                            color: blue
-                          - entity: sensor.sem_extra_cost_meter_daily
-                            name: Utan systemet
-                            color: light-grey
-                        days_to_show: 1
-                        period: hour
-                        chart_type: bar-stack
-                        stat_types:
-                          - change
-                        hide_legend: false
-                        expand_legend: false
-                        logarithmic_scale: false
-                        min_y_axis: 0
-                        fit_y_data: false
-                        energy_date_selection: true
-                        collection_key: energy_sem_cost_day
-                    - type: markdown
-                      content: >-
-                        ℹ️**Information** 
-
-                        Grafen visar den faktiska kostnaden med systemet. Den
-                        grå delen av stapeln visar hur mycket högre kostnaden
-                        hade varit utan solceller, batteri och smart styrning.
-                        Grafen uppdateras varje timme.
-
-
-                        Använd pilarna uppe till höger för att växla mellan
-                        dagar. Om grafen inte visar kostnaden för en dag kan du
-                        justera detta genom att klicka på kalendern uppe till
-                        vänster 📅.
-                    - type: entities
-                      entities:
-                        - entity: input_select.sem_earnings
-                          name: Välj graf
-              - type: conditional
-                conditions:
-                  - condition: state
-                    entity: input_select.sem_earnings
-                    state: Vecka
-                card:
-                  type: custom:vertical-stack-in-card
-                  cards:
-                    - type: heading
-                      icon: mdi:calendar-search
-                      heading_style: subtitle
-                      heading: Vecka
-                    - type: energy-date-selection
-                      vertical_opening_direction: auto
-                      opening_direction: auto
-                      disable_compare: false
-                      collection_key: energy_sem_earning_week
-                    - type: conditional
-                      conditions:
-                        - condition: state
-                          entity_id: input_boolean.sem_ink_ev
-                          state:
-                            - 'on'
-                      card:
-                        type: statistics-graph
-                        entities:
-                          - entity: sensor.sem_ev_cost_meter_weekly
-                            name: Laddbox
-                            color: teal
-                          - entity: sensor.sem_grid_net_cost_meter_weekly
-                            name: Med systemet
-                            color: blue
-                          - entity: sensor.sem_extra_cost_meter_weekly
-                            name: Utan systemet
-                            color: light-grey
-                        period: day
-                        chart_type: bar-stack
-                        stat_types:
-                          - change
-                        hide_legend: false
-                        min_y_axis: 0
-                        energy_date_selection: true
-                        collection_key: energy_sem_earning_week
-                    - type: conditional
-                      conditions:
-                        - condition: state
-                          entity_id: input_boolean.sem_ink_ev
-                          state:
-                            - 'off'
-                      card:
-                        type: statistics-graph
-                        entities:
-                          - entity: sensor.sem_grid_net_cost_meter_weekly
-                            name: Med systemet
-                            color: blue
-                          - entity: sensor.sem_extra_cost_meter_weekly
-                            name: Utan systemet
-                            color: light-grey
-                        period: day
-                        chart_type: bar-stack
-                        stat_types:
-                          - change
-                        hide_legend: false
-                        min_y_axis: 0
-                        energy_date_selection: true
-                        collection_key: energy_sem_earning_week
-                    - type: markdown
-                      content: >-
-                        ℹ️**Information** 
-
-                        Grafen visar kostnaden för att köra med systemet. Den
-                        gråa toppen på stapeln visar den extra kostnad du hade
-                        haft om du inte använde systemet - alltså vad det hade
-                        kostat utöver dagens kostnad utan solceller, batteri och
-                        smart styrning. Grafen uppdateras timvis. 
-
-
-                        Klicka på pilarna uppe till höger för att växla mellan
-                        veckor. Om grafen inte visar en vecka behöver du justera
-                        grafen genom att klicka på kalendern uppe till vänster. 
-                    - type: entities
-                      entities:
-                        - entity: input_select.sem_earnings
-                          name: Välj graf
-              - type: conditional
-                conditions:
-                  - condition: state
-                    entity: input_select.sem_earnings
-                    state: Månad
-                card:
-                  type: custom:vertical-stack-in-card
-                  cards:
-                    - type: heading
-                      icon: mdi:calendar-search
-                      heading_style: subtitle
-                      heading: Månad
-                    - type: energy-date-selection
-                      vertical_opening_direction: auto
-                      opening_direction: auto
-                      disable_compare: false
-                      collection_key: energy_sem_earning_month
-                    - type: conditional
-                      conditions:
-                        - condition: state
-                          entity_id: input_boolean.sem_ink_ev
-                          state:
-                            - 'on'
-                      card:
-                        type: statistics-graph
-                        entities:
-                          - entity: sensor.sem_ev_cost_meter_monthly
-                            name: Laddbox
-                            color: teal
-                          - entity: sensor.sem_grid_net_cost_meter_monthly
-                            name: Med systemet
-                            color: blue
-                          - entity: sensor.sem_extra_cost_meter_monthly
-                            name: Utan systemet
-                            color: light-grey
-                        period: week
-                        chart_type: bar-stack
-                        stat_types:
-                          - change
-                        hide_legend: false
-                        min_y_axis: 0
-                        energy_date_selection: true
-                        collection_key: energy_sem_earning_month
-                    - type: conditional
-                      conditions:
-                        - condition: state
-                          entity_id: input_boolean.sem_ink_ev
-                          state:
-                            - 'off'
-                      card:
-                        type: statistics-graph
-                        entities:
-                          - entity: sensor.sem_grid_net_cost_meter_monthly
-                            name: Med systemet
-                            color: blue
-                          - entity: sensor.sem_extra_cost_meter_monthly
-                            name: Utan systemet
-                            color: light-grey
-                        period: week
-                        chart_type: bar-stack
-                        stat_types:
-                          - change
-                        hide_legend: false
-                        min_y_axis: 0
-                        energy_date_selection: true
-                        collection_key: energy_sem_earning_month
-                    - type: markdown
-                      content: >
-                        ℹ️**Information** 
-
-                        Klicka på pilarna uppe till höger för att växla mellan
-                        månader.
-
-
-                        <i>Om grafen inte visar en månad kan du justera grafen
-                        genom att klicka på kalendern uppe till vänster </i>
-                    - type: entities
-                      entities:
-                        - entity: input_select.sem_earnings
-                          name: Välj graf
-              - type: conditional
-                conditions:
-                  - condition: state
-                    entity: input_select.sem_earnings
-                    state: År
-                card:
-                  type: custom:vertical-stack-in-card
-                  cards:
-                    - type: heading
-                      icon: mdi:calendar-search
-                      heading_style: subtitle
-                      heading: År
-                    - type: energy-date-selection
-                      vertical_opening_direction: auto
-                      opening_direction: auto
-                      disable_compare: false
-                      collection_key: energy_sem_earning_year
-                    - type: conditional
-                      conditions:
-                        - condition: state
-                          entity_id: input_boolean.sem_ink_ev
-                          state:
-                            - 'on'
-                      card:
-                        type: statistics-graph
-                        entities:
-                          - entity: sensor.sem_ev_cost_meter_yearly
-                            name: Laddbox
-                            color: teal
-                          - entity: sensor.sem_grid_net_cost_meter_yearly
-                            name: Med systemet
-                            color: blue
-                          - entity: sensor.sem_extra_cost_meter_yearly
-                            name: Utan systemet
-                            color: light-grey
-                        period: month
-                        chart_type: bar-stack
-                        stat_types:
-                          - change
-                        hide_legend: false
-                        min_y_axis: 0
-                        energy_date_selection: true
-                        collection_key: energy_sem_earning_year
-                    - type: conditional
-                      conditions:
-                        - condition: state
-                          entity_id: input_boolean.sem_ink_ev
-                          state:
-                            - 'off'
-                      card:
-                        type: statistics-graph
-                        entities:
-                          - entity: sensor.sem_grid_net_cost_meter_yearly
-                            name: Med systemet
-                            color: blue
-                          - entity: sensor.sem_extra_cost_meter_yearly
-                            name: Utan systemet
-                            color: light-grey
-                        period: month
-                        chart_type: bar-stack
-                        stat_types:
-                          - change
-                        hide_legend: false
-                        min_y_axis: 0
-                        energy_date_selection: true
-                        collection_key: energy_sem_earning_year
-                    - type: markdown
-                      content: >-
-                        ℹ️**Information** 
-
-                        Klicka på pilarna uppe till höger för att växla mellan
-                        år.
-
-
-                        <i>Om grafen inte visar ett år kan du justera grafen
-                        genom att klicka på kalendern uppe till vänster </i>
-                    - type: entities
-                      entities:
-                        - entity: input_select.sem_earnings
-                          name: Välj graf
+                    entity_id: input_boolean.sem_cost_total
+                    state:
+                      - 'on'
+              - type: custom:bubble-card
+                card_type: sub-buttons
+                sub_button:
+                  bottom:
+                    - visibility: []
+                      entity: input_boolean.sem_cost_day
+                      show_name: true
+                      icon: mdi:calendar-today
+                      show_background: true
+                      state_background: true
+                      sub_button_type: default
+                      name: Dag
+                      tap_action:
+                        action: perform-action
+                        perform_action: input_boolean.toggle
+                        target:
+                          entity_id:
+                            - input_boolean.sem_cost_day
+                      show_icon: true
+                      scrolling_effect: true
+                      content_layout: icon-left
+                      force_icon: true
+                    - visibility: []
+                      entity: input_boolean.sem_cost_week
+                      show_name: true
+                      icon: mdi:calendar-week
+                      show_background: true
+                      state_background: true
+                      sub_button_type: default
+                      name: Vecka
+                      tap_action:
+                        action: toggle
+                      show_icon: true
+                      scrolling_effect: true
+                      content_layout: icon-left
+                    - visibility: []
+                      entity: input_boolean.sem_cost_month
+                      show_name: true
+                      icon: mdi:calendar-month
+                      show_background: true
+                      state_background: true
+                      sub_button_type: default
+                      name: Månad
+                      tap_action:
+                        action: perform-action
+                        perform_action: input_boolean.toggle
+                        target:
+                          entity_id: input_boolean.sem_cost_month
+                        data: {}
+                      show_icon: true
+                      scrolling_effect: true
+                      content_layout: icon-left
+                    - visibility: []
+                      entity: input_boolean.sem_cost_year
+                      show_name: true
+                      icon: mdi:calendar-blank-multiple
+                      show_background: true
+                      state_background: true
+                      sub_button_type: default
+                      name: År
+                      tap_action:
+                        action: perform-action
+                        perform_action: input_boolean.toggle
+                        target:
+                          entity_id: input_boolean.sem_cost_year
+                        data: {}
+                      show_icon: true
+                      scrolling_effect: true
+                      content_layout: icon-left
+                rows: 0.938
+                hide_main_background: false
+              - type: custom:bubble-card
+                card_type: sub-buttons
+                sub_button:
+                  bottom:
+                    - visibility:
+                        - condition: or
+                          conditions:
+                            - condition: state
+                              entity_id: input_boolean.sem_ev_wallbox_single
+                              state:
+                                - 'on'
+                            - condition: state
+                              entity_id: input_boolean.sem_ev_wallbox_multi
+                              state:
+                                - 'on'
+                      entity: input_boolean.sem_ink_ev
+                      show_name: true
+                      icon: mdi:car-electric
+                      show_background: true
+                      state_background: true
+                      sub_button_type: default
+                      tap_action:
+                        action: toggle
+                      show_icon: true
+                      scrolling_effect: true
+                      content_layout: icon-left
+                      fill_width: true
+                      name: Inkludera elbil
+                    - visibility: []
+                      entity: input_boolean.sem_cost_total
+                      show_name: true
+                      icon: mdi:finance
+                      show_background: true
+                      state_background: true
+                      sub_button_type: default
+                      name: Visa detaljerad vy
+                      tap_action:
+                        action: toggle
+                      show_icon: true
+                      scrolling_effect: true
+                      content_layout: icon-left
+                rows: 0.938
             card_layout: large
-            rows: 0.938
+            rows: 0.922
     badges:
       - type: entity
         show_name: true
         show_state: true
         show_icon: true
-        entity: sensor.sem_grid_net_cost_meter_daily
-        name: Kostnad (Idag) (🧪BETA)
+        entity: sensor.sem_grid_net_cost_total_daily_ink_ev
+        name: Kostnad (Idag)
         tap_action:
           action: navigate
           navigation_path: '#costs'
         icon: mdi:finance
         color: blue
+        visibility:
+          - condition: or
+            conditions:
+              - condition: state
+                entity_id: input_boolean.sem_ev_wallbox_single
+                state:
+                  - 'on'
+              - condition: state
+                entity_id: input_boolean.sem_ev_wallbox_multi
+                state:
+                  - 'on'
+      - type: entity
+        show_name: true
+        show_state: true
+        show_icon: true
+        entity: sensor.sem_grid_net_cost_meter_daily
+        name: Kostnad (Idag)
+        tap_action:
+          action: navigate
+          navigation_path: '#costs'
+        icon: mdi:finance
+        color: blue
+        visibility:
+          - condition: and
+            conditions:
+              - condition: state
+                entity_id: input_boolean.sem_ev_wallbox_single
+                state:
+                  - 'off'
+              - condition: state
+                entity_id: input_boolean.sem_ev_wallbox_multi
+                state:
+                  - 'off'
       - type: shortcut
         tap_action:
           action: navigate
@@ -9396,6 +9774,11 @@ views:
         double_tap_action:
           action: navigate
           navigation_path: '#settings'
+        visibility:
+          - condition: state
+            entity_id: sensor.sem_entity_status
+            state:
+              - OK
       - type: entity
         show_name: true
         show_state: true

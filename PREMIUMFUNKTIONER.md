@@ -38,6 +38,24 @@ Utöver detta verifierar SEM den sparade, signerade licenstoken lokalt en gång 
 
 Om ingen giltig licens kan verifieras är premiumautomationerna avstängda. När licensen åter är giltig återställer SEM de premiumautomationer som SEM tidigare har stängt av.
 
+## Anonym användningsstatistik
+
+SEM rapporterar anonym och teknisk installationsstatistik för att ge utvecklaren en bild av hur många installationer som använder integrationen och vilka versioner som är i drift.
+
+Rapporteringen skickas automatiskt ungefär var 24:e timme till statistikservern:
+
+`https://sem-statistics-api.henrik-akerlund86.workers.dev/`
+
+Följande uppgifter skickas:
+- **Installations-ID:** Ett slumpmässigt, unikt UUID som skapas lokalt och sparas så att samma installation kan identifieras vid kommande rapporteringar.
+- **SEM-version:** Den installerade versionen av integrationen.
+
+Statistiken används för att räkna unika installationer, skilja mellan aktiva och inaktiva installationer samt visa versionsfördelningen. En installation räknas som aktiv om den har rapporterat under de senaste sju dagarna.
+
+**Ingen energirelaterad eller personlig information skickas genom statistikrapporteringen.** Det omfattar exempelvis inte elförbrukning, elpriser, batteriets laddningsnivå (SOC), namn, e-postadress eller andra uppgifter från användarens Home Assistant-konfiguration.
+
+Statistikrapporteringen är separat från licensvalideringen och påverkar inte SEM:s funktioner eller licensstatus.
+
 ## Personuppgifter vid licensansökan
 
 När du själv skickar in en licensansökan från SEM-dashboarden skickas ditt namn och din e-postadress via HTTPS till en Cloudflare Worker:
