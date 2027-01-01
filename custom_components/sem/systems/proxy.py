@@ -27,7 +27,7 @@ SENSOR_ENTITY_DEFINITIONS = (
 )
 
 SELECT_ENTITY_DEFINITIONS = (
-    ("battery_working_mode", "SEM Battery Working Mode", "mdi:battery-cog"),
+    ("battery_working_mode", "SEM Battery Working Mode", "mdi:battery-sync"),
 )
 
 NUMBER_ENTITY_DEFINITIONS = (
