@@ -9931,18 +9931,13 @@ views:
           navigation_path: '#settings'
         text: Mitt system
         icon: mdi:dots-circle
-        color: blue
+        color: green
         hold_action:
           action: navigate
           navigation_path: '#settings'
         double_tap_action:
           action: navigate
           navigation_path: '#settings'
-        visibility:
-          - condition: state
-            entity_id: sensor.sem_entity_status
-            state:
-              - OK
       - type: entity
         show_name: true
         show_state: true
